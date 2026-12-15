@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
   FolderGit2,
@@ -27,6 +28,150 @@ interface SidebarProps {
   onClose?: () => void;
 }
 
+interface NavItemConfig {
+  view: View;
+  label: string;
+  icon: LucideIcon;
+  iconColor: string;
+  badgeClass: string;
+  activeBadgeClass: string;
+  tag?: 'LIVE' | 'AI';
+}
+
+const OVERVIEW_ITEMS: NavItemConfig[] = [
+  {
+    view: 'dashboard',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    iconColor: 'text-blue-400',
+    badgeClass: 'bg-blue-500/10 border-blue-500/20 group-hover:border-blue-400/40 group-hover:bg-blue-500/15',
+    activeBadgeClass: 'bg-blue-500/20 border-blue-400/50 shadow-sm shadow-blue-500/25',
+  },
+  {
+    view: 'repositories',
+    label: 'Repositories',
+    icon: FolderGit2,
+    iconColor: 'text-indigo-400',
+    badgeClass: 'bg-indigo-500/10 border-indigo-500/20 group-hover:border-indigo-400/40 group-hover:bg-indigo-500/15',
+    activeBadgeClass: 'bg-indigo-500/20 border-indigo-400/50 shadow-sm shadow-indigo-500/25',
+  },
+  {
+    view: 'new_scan',
+    label: 'New Scan',
+    icon: ScanSearch,
+    iconColor: 'text-emerald-400',
+    badgeClass: 'bg-emerald-500/10 border-emerald-500/25 group-hover:border-emerald-400/50 group-hover:bg-emerald-500/20',
+    activeBadgeClass: 'bg-emerald-500/20 border-emerald-400/60 shadow-sm shadow-emerald-500/30',
+    tag: 'LIVE',
+  },
+  {
+    view: 'scan_history',
+    label: 'Scan History',
+    icon: Activity,
+    iconColor: 'text-cyan-400',
+    badgeClass: 'bg-cyan-500/10 border-cyan-500/20 group-hover:border-cyan-400/40 group-hover:bg-cyan-500/15',
+    activeBadgeClass: 'bg-cyan-500/20 border-cyan-400/50 shadow-sm shadow-cyan-500/25',
+  },
+];
+
+const SCANNER_ITEMS: NavItemConfig[] = [
+  {
+    view: 'secret_scanner',
+    label: 'Secret Scanner',
+    icon: Key,
+    iconColor: 'text-amber-400',
+    badgeClass: 'bg-amber-500/10 border-amber-500/20 group-hover:border-amber-400/40 group-hover:bg-amber-500/15',
+    activeBadgeClass: 'bg-amber-500/20 border-amber-400/50 shadow-sm shadow-amber-500/25',
+  },
+  {
+    view: 'dependency_scanner',
+    label: 'Dependency Scanner',
+    icon: Workflow,
+    iconColor: 'text-sky-400',
+    badgeClass: 'bg-sky-500/10 border-sky-500/20 group-hover:border-sky-400/40 group-hover:bg-sky-500/15',
+    activeBadgeClass: 'bg-sky-500/20 border-sky-400/50 shadow-sm shadow-sky-500/25',
+  },
+  {
+    view: 'ai_security_review',
+    label: 'AI Security Review',
+    icon: Sparkles,
+    iconColor: 'text-purple-400',
+    badgeClass: 'bg-purple-500/10 border-purple-500/20 group-hover:border-purple-400/40 group-hover:bg-purple-500/15',
+    activeBadgeClass: 'bg-purple-500/20 border-purple-400/50 shadow-sm shadow-purple-500/25',
+    tag: 'AI',
+  },
+  {
+    view: 'compliance',
+    label: 'Compliance',
+    icon: Shield,
+    iconColor: 'text-teal-400',
+    badgeClass: 'bg-teal-500/10 border-teal-500/20 group-hover:border-teal-400/40 group-hover:bg-teal-500/15',
+    activeBadgeClass: 'bg-teal-500/20 border-teal-400/50 shadow-sm shadow-teal-500/25',
+  },
+];
+
+const SYSTEM_ITEMS: NavItemConfig[] = [
+  {
+    view: 'audit_logs',
+    label: 'Audit Logs',
+    icon: ClipboardList,
+    iconColor: 'text-orange-400',
+    badgeClass: 'bg-orange-500/10 border-orange-500/20 group-hover:border-orange-400/40 group-hover:bg-orange-500/15',
+    activeBadgeClass: 'bg-orange-500/20 border-orange-400/50 shadow-sm shadow-orange-500/25',
+  },
+  {
+    view: 'reports',
+    label: 'Reports',
+    icon: AreaChart,
+    iconColor: 'text-pink-400',
+    badgeClass: 'bg-pink-500/10 border-pink-500/20 group-hover:border-pink-400/40 group-hover:bg-pink-500/15',
+    activeBadgeClass: 'bg-pink-500/20 border-pink-400/50 shadow-sm shadow-pink-500/25',
+  },
+  {
+    view: 'integrations',
+    label: 'Integrations',
+    icon: Blocks,
+    iconColor: 'text-violet-400',
+    badgeClass: 'bg-violet-500/10 border-violet-500/20 group-hover:border-violet-400/40 group-hover:bg-violet-500/15',
+    activeBadgeClass: 'bg-violet-500/20 border-violet-400/50 shadow-sm shadow-violet-500/25',
+  },
+  {
+    view: 'team',
+    label: 'Team',
+    icon: Users,
+    iconColor: 'text-lime-400',
+    badgeClass: 'bg-lime-500/10 border-lime-500/20 group-hover:border-lime-400/40 group-hover:bg-lime-500/15',
+    activeBadgeClass: 'bg-lime-500/20 border-lime-400/50 shadow-sm shadow-lime-500/25',
+  },
+];
+
+const UTILITY_ITEMS: NavItemConfig[] = [
+  {
+    view: 'notifications',
+    label: 'Notifications',
+    icon: Bell,
+    iconColor: 'text-rose-400',
+    badgeClass: 'bg-rose-500/10 border-rose-500/20 group-hover:border-rose-400/40 group-hover:bg-rose-500/15',
+    activeBadgeClass: 'bg-rose-500/20 border-rose-400/50 shadow-sm shadow-rose-500/25',
+  },
+  {
+    view: 'settings',
+    label: 'Settings',
+    icon: Settings,
+    iconColor: 'text-slate-300',
+    badgeClass: 'bg-slate-400/10 border-slate-400/20 group-hover:border-slate-300/40 group-hover:bg-slate-400/15',
+    activeBadgeClass: 'bg-slate-400/20 border-slate-300/50 shadow-sm shadow-slate-400/25',
+  },
+  {
+    view: 'help',
+    label: 'Help & Docs',
+    icon: HelpCircle,
+    iconColor: 'text-cyan-300',
+    badgeClass: 'bg-cyan-400/10 border-cyan-400/20 group-hover:border-cyan-300/40 group-hover:bg-cyan-400/15',
+    activeBadgeClass: 'bg-cyan-400/20 border-cyan-300/50 shadow-sm shadow-cyan-400/25',
+  },
+];
+
 export default function Sidebar({ currentView, setView, isOpen, onClose }: SidebarProps) {
   const [engineStatus, setEngineStatus] = useState<'checking' | 'online' | 'waking'>('checking');
 
@@ -50,239 +195,163 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
       clearInterval(interval);
     };
   }, []);
+
+  const handleNavigate = (view: View) => {
+    setView(view);
+    onClose?.();
+  };
+
+  const renderNavButton = (item: NavItemConfig) => {
+    const Icon = item.icon;
+    const isActive = currentView === item.view;
+
+    return (
+      <button
+        key={item.view}
+        type="button"
+        onClick={() => handleNavigate(item.view)}
+        className={`group relative w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm transition-all duration-200 border ${
+          isActive
+            ? 'bg-gradient-to-r from-primary/18 via-primary/8 to-transparent border-primary/30 text-on-surface font-semibold shadow-sm'
+            : 'border-transparent text-on-surface-variant hover:bg-surface-variant/45 hover:text-on-surface font-medium'
+        }`}
+      >
+        {isActive && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-primary shadow-[0_0_10px_rgba(99,102,241,0.85)]"
+          />
+        )}
+        <span
+          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-200 group-hover:scale-105 ${
+            isActive ? item.activeBadgeClass : item.badgeClass
+          }`}
+        >
+          <Icon size={16} className={`${item.iconColor} transition-transform duration-200`} />
+        </span>
+        <span className="text-left truncate flex-1">{item.label}</span>
+        {item.tag === 'LIVE' && (
+          <span className="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            GO
+          </span>
+        )}
+        {item.tag === 'AI' && (
+          <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[9px] font-bold tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/30">
+            AI
+          </span>
+        )}
+      </button>
+    );
+  };
+
   return (
     <>
       {/* Mobile overlay */}
       {isOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden"
           onClick={onClose}
         />
       )}
-      <aside className={`w-[260px] fixed left-4 top-4 bottom-4 rounded-3xl glass-panel flex flex-col gap-4 py-6 z-50 transition-transform duration-300 ${isOpen ? 'translate-x-0' : '-translate-x-[120%]'} md:translate-x-0`}>
-        <div className="px-6 mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('landing')}>
-            <div className="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center shadow-lg shadow-primary-container/20">
-                <ShieldCheck className="text-white" size={24} />
+      <aside
+        className={`w-[260px] fixed left-4 top-4 bottom-4 rounded-3xl glass-panel flex flex-col py-5 z-50 transition-transform duration-300 ${
+          isOpen ? 'translate-x-0' : '-translate-x-[120%]'
+        } md:translate-x-0`}
+      >
+        {/* Brand Header */}
+        <div className="px-5 pb-4 mb-2 border-b border-outline-variant/15 flex items-center justify-between">
+          <div
+            className="flex items-center gap-3 cursor-pointer group"
+            onClick={() => handleNavigate('landing')}
+          >
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-primary/25 ring-1 ring-white/15 group-hover:scale-105 transition-transform">
+              <ShieldCheck className="text-white" size={22} />
             </div>
             <div>
-              <h1 className="font-display-lg text-title-md font-bold text-primary truncate tracking-tight">RepoGuard</h1>
-              <p className="font-body-sm text-[10px] text-on-surface-variant uppercase tracking-wider font-semibold">Enterprise Security</p>
+              <h1 className="font-display-lg text-title-md font-bold text-on-surface truncate tracking-tight">
+                Repo<span className="text-primary">Guard</span>
+              </h1>
+              <p className="font-body-sm text-[10px] text-on-surface-variant uppercase tracking-wider font-semibold">
+                Enterprise Security
+              </p>
             </div>
           </div>
-          <button className="md:hidden text-on-surface hover:text-primary" onClick={onClose}>
-            <X size={24} />
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            className="md:hidden p-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-variant/40 transition-colors"
+            onClick={onClose}
+          >
+            <X size={20} />
           </button>
         </div>
-      <nav className="flex-1 overflow-y-auto px-4">
-        <ul className="space-y-1">
-          <li>
-            <button
-              onClick={() => setView('dashboard')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'dashboard'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
+
+        {/* Main Navigation */}
+        <nav className="flex-1 overflow-y-auto px-3 space-y-5 py-1">
+          <div>
+            <p className="px-2.5 pb-1.5 text-[10px] font-bold text-on-surface-variant/75 uppercase tracking-widest">
+              Workspace
+            </p>
+            <ul className="space-y-1">
+              {OVERVIEW_ITEMS.map((item) => (
+                <li key={item.view}>{renderNavButton(item)}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="px-2.5 pb-1.5 text-[10px] font-bold text-on-surface-variant/75 uppercase tracking-widest">
+              Scanners
+            </p>
+            <ul className="space-y-1">
+              {SCANNER_ITEMS.map((item) => (
+                <li key={item.view}>{renderNavButton(item)}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <p className="px-2.5 pb-1.5 text-[10px] font-bold text-on-surface-variant/75 uppercase tracking-widest">
+              System
+            </p>
+            <ul className="space-y-1">
+              {SYSTEM_ITEMS.map((item) => (
+                <li key={item.view}>{renderNavButton(item)}</li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+
+        {/* Bottom Utilities & Engine Status */}
+        <div className="px-3 pt-3 mt-2 border-t border-outline-variant/15 flex flex-col gap-1">
+          {UTILITY_ITEMS.map((item) => renderNavButton(item))}
+
+          <div className="mt-2 px-3 py-2 rounded-xl bg-surface-container-lowest/75 border border-outline-variant/20 flex items-center justify-between text-xs">
+            <span className="text-on-surface-variant font-medium">Scanner Engine</span>
+            <span
+              className={`flex items-center gap-1.5 font-semibold ${
+                engineStatus === 'online'
+                  ? 'text-emerald-400'
+                  : engineStatus === 'waking'
+                  ? 'text-amber-400'
+                  : 'text-on-surface-variant'
               }`}
             >
-              <LayoutDashboard size={20} className="shrink-0" />
-              <span className="text-sm text-left truncate">Dashboard</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('repositories')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'repositories'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <FolderGit2 size={20} className="shrink-0 text-blue-400" />
-              <span className="text-sm text-left truncate">Repositories</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('new_scan')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'new_scan'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <ScanSearch size={20} className="shrink-0 text-emerald-400" />
-              <span className="text-sm text-left truncate font-semibold">New Scan</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('scan_history')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'scan_history'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Activity size={20} className="shrink-0 text-cyan-400" />
-              <span className="text-sm text-left truncate">Scan History</span>
-            </button>
-          </li>
-          <li className="pt-4 pb-1 px-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Scanners</li>
-          <li>
-            <button
-              onClick={() => setView('secret_scanner')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'secret_scanner'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Key size={20} className="shrink-0 text-amber-400" />
-              <span className="text-sm text-left truncate">Secret Scanner</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('dependency_scanner')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'dependency_scanner'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Workflow size={20} className="shrink-0 text-sky-400" />
-              <span className="text-sm text-left truncate">Dependency Scanner</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('ai_security_review')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'ai_security_review'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Sparkles size={20} className={`shrink-0 ${currentView === 'ai_security_review' ? "text-secondary" : "text-purple-400"}`} />
-              <span className="text-sm text-left truncate">AI Security Review</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('compliance')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'compliance'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Shield size={20} className="shrink-0 text-indigo-400" />
-              <span className="text-sm text-left truncate">Compliance</span>
-            </button>
-          </li>
-          <li className="pt-4 pb-1 px-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">System</li>
-          <li>
-            <button
-              onClick={() => setView('audit_logs')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'audit_logs'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <ClipboardList size={20} />
-              <span className="text-sm text-left truncate">Audit Logs</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('reports')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'reports'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <AreaChart size={20} />
-              <span className="text-sm text-left truncate">Reports</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('integrations')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'integrations'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Blocks size={20} />
-              <span className="text-sm text-left truncate">Integrations</span>
-            </button>
-          </li>
-          <li>
-            <button
-              onClick={() => setView('team')}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors ${
-                currentView === 'team'
-                  ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-                  : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-              }`}
-            >
-              <Users size={20} />
-              <span className="text-sm text-left truncate">Team</span>
-            </button>
-          </li>
-        </ul>
-      </nav>
-      <div className="px-4 mt-auto flex flex-col gap-1">
-        <button
-          onClick={() => setView('notifications')}
-          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors w-full ${
-            currentView === 'notifications'
-              ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-              : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-          }`}
-        >
-          <Bell size={20} />
-          <span className="text-sm text-left">Notifications</span>
-        </button>
-        <button
-          onClick={() => setView('settings')}
-          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors w-full ${
-            currentView === 'settings'
-              ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-              : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-          }`}
-        >
-          <Settings size={20} />
-          <span className="text-sm text-left">Settings</span>
-        </button>
-        <button
-          onClick={() => setView('help')}
-          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg font-medium transition-colors w-full ${
-            currentView === 'help'
-              ? 'text-primary font-bold border-r-4 border-primary bg-primary/10'
-              : 'text-on-surface-variant hover:bg-surface-variant/50 hover:text-on-surface'
-          }`}
-        >
-          <HelpCircle size={20} />
-          <span className="text-sm text-left">Help</span>
-        </button>
-        <div className="mt-2 px-3 py-2 rounded-lg bg-surface-container-lowest/70 border border-outline-variant/20 flex items-center justify-between text-xs">
-          <span className="text-on-surface-variant font-medium">Scanner Engine</span>
-          <span className={`flex items-center gap-1.5 font-semibold ${
-            engineStatus === 'online' ? 'text-emerald-400' : engineStatus === 'waking' ? 'text-amber-400' : 'text-on-surface-variant'
-          }`}>
-            <span className={`w-2 h-2 rounded-full ${
-              engineStatus === 'online' ? 'bg-emerald-400' : engineStatus === 'waking' ? 'bg-amber-400 animate-pulse' : 'bg-outline animate-pulse'
-            }`}></span>
-            {engineStatus === 'online' ? 'Online' : engineStatus === 'waking' ? 'Waking...' : 'Checking'}
-          </span>
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  engineStatus === 'online'
+                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
+                    : engineStatus === 'waking'
+                    ? 'bg-amber-400 animate-pulse'
+                    : 'bg-outline animate-pulse'
+                }`}
+              />
+              {engineStatus === 'online' ? 'Online' : engineStatus === 'waking' ? 'Waking...' : 'Checking'}
+            </span>
+          </div>
         </div>
-      </div>
-    </aside>
+      </aside>
     </>
   );
 }
