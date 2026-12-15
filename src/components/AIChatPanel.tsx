@@ -53,6 +53,9 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
     setIsLoading(true);
 
     try {
+      const findingContext = finding
+        ? `[Finding Context: type="${finding.type}", file="${finding.file}", line=${finding.line}${finding.match ? `, code="${finding.match}"` : ''}]\n\n`
+        : '';
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
@@ -60,20 +63,21 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
         body: JSON.stringify({
-          message: text,
+          message: currentHistory.length <= 1 ? `${findingContext}${text}` : text,
           history: currentHistory
         })
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch response');
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.detail || 'Failed to fetch response');
       }
 
       const data = await response.json();
       setMessages(prev => [...prev, { role: 'model', text: data.response }]);
     } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { role: 'model', text: 'Sorry, I encountered an error contacting Gemini AI. Please try again.' }]);
+      setMessages(prev => [...prev, { role: 'model', text: 'Sorry, the AI service encountered a temporary error. Please try again in a moment.' }]);
     } finally {
       setIsLoading(false);
     }
@@ -123,49 +127,50 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+    <div className="fixed inset-0 z-[120] flex justify-end">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative w-full max-w-md h-full bg-[#0a0a0f]/95 border-l border-emerald-500/20 shadow-2xl shadow-emerald-500/10 flex flex-col animate-view-in">
-        <div className="flex items-center justify-between p-4 border-b border-emerald-500/20 bg-emerald-500/5">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30">
-              <Bot className="w-5 h-5 text-emerald-400" />
+      <div className="relative w-full sm:max-w-md h-full bg-[#0a0a0f]/95 border-l border-emerald-500/20 shadow-2xl shadow-emerald-500/10 flex flex-col animate-view-in">
+        <div className="flex items-center justify-between gap-2 p-3 sm:p-4 border-b border-emerald-500/20 bg-emerald-500/5">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30 shrink-0">
+              <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
             </div>
-            <div>
-              <h3 className="font-semibold text-white">AI Security Architect</h3>
-              <p className="text-xs text-emerald-400/80">RepoGuard Remediation Assistant</p>
+            <div className="min-w-0">
+              <h3 className="font-semibold text-sm sm:text-base text-white truncate">AI Security Architect</h3>
+              <p className="text-[11px] sm:text-xs text-emerald-400/80 truncate">RepoGuard Remediation Assistant</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={handleAutoFix}
               disabled={isFixing}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2ea043] hover:bg-[#2c974b] text-white text-xs font-medium rounded-md transition-colors shadow-lg disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-[#2ea043] hover:bg-[#2c974b] text-white text-[11px] sm:text-xs font-medium rounded-md transition-colors shadow-lg disabled:opacity-50 cursor-pointer"
             >
-              {isFixing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GitPullRequest className="w-3.5 h-3.5" />}
-              {isFixing ? 'Fixing...' : 'Auto-Fix (PR)'}
+              {isFixing ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <GitPullRequest className="w-3.5 h-3.5 shrink-0" />}
+              <span>{isFixing ? 'Fixing...' : 'Auto-Fix (PR)'}</span>
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              aria-label="Close AI Security Architect"
+              className="p-1.5 sm:p-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3 sm:space-y-4">
           {messages.map((msg, idx) => (
-            <div key={idx} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-              <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center border ${
+            <div key={idx} className={`flex gap-2.5 sm:gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+              <div className={`w-7 h-7 sm:w-8 sm:h-8 shrink-0 rounded-full flex items-center justify-center border ${
                 msg.role === 'user'
                   ? 'bg-blue-500/20 border-blue-500/30 text-blue-400'
                   : 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
               }`}>
-                {msg.role === 'user' ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
+                {msg.role === 'user' ? <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
               </div>
-              <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm ${
+              <div className={`max-w-[85%] sm:max-w-[80%] min-w-0 rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-xs sm:text-sm overflow-x-auto ${
                 msg.role === 'user'
                   ? 'bg-blue-600/20 text-blue-100 border border-blue-500/20'
                   : 'bg-white/5 text-slate-200 border border-white/10'
@@ -212,7 +217,21 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
           <div ref={endOfMessagesRef} />
         </div>
 
-        <div className="p-4 border-t border-emerald-500/20 bg-[#0a0a0f]">
+        <div className="p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-emerald-500/20 bg-[#0a0a0f] space-y-2">
+          {messages.length <= 1 && !isLoading && (
+            <div className="flex flex-wrap gap-1.5">
+              {['Explain this risk', 'Show secure code fix', 'Prevent this in CI'].map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => handleSend(q)}
+                  className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
           <form
             onSubmit={(e) => { e.preventDefault(); handleSend(input); }}
             className="flex gap-2"
@@ -222,15 +241,16 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask a follow up question..."
-              className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
+              className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3.5 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 transition-all"
               disabled={isLoading}
             />
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="w-12 shrink-0 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:hover:bg-emerald-500 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Send message"
+              className="w-10 sm:w-12 shrink-0 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:hover:bg-emerald-500 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
             >
-              <Send className="w-5 h-5 text-white" />
+              <Send className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </button>
           </form>
         </div>

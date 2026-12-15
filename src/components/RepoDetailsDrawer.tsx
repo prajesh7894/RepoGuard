@@ -132,6 +132,9 @@ export default function RepoDetailsDrawer({
         },
         body: JSON.stringify({ code: codeSnippet })
       });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
       const data = await response.json();
 
       if (data && data.vulns && data.vulns.length > 0) {
@@ -390,9 +393,9 @@ export default function RepoDetailsDrawer({
                               <div className="flex flex-wrap gap-2">
                                 <button
                                   onClick={() => handleAiReview(idx, finding)}
-                                  className="flex items-center gap-2 text-sm bg-primary/10 text-primary hover:bg-primary/20 px-3.5 py-2 rounded-lg transition-colors font-medium border border-primary/20 cursor-pointer"
+                                  className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-primary/10 text-primary hover:bg-primary/20 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg transition-colors font-medium border border-primary/20 cursor-pointer"
                                 >
-                                  <Sparkles size={16} /> Analyze with Gemini AI
+                                  <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Analyze with AI
                                 </button>
                                 <button
                                   onClick={() => {
@@ -405,24 +408,24 @@ export default function RepoDetailsDrawer({
                                     });
                                     setChatOpen(true);
                                   }}
-                                  className="flex items-center gap-2 text-sm bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-3.5 py-2 rounded-lg transition-colors font-medium border border-emerald-500/30 cursor-pointer"
+                                  className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg transition-colors font-medium border border-emerald-500/30 cursor-pointer"
                                 >
-                                  <Bot size={16} /> Ask AI Architect
+                                  <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Ask AI Architect
                                 </button>
                                 {prSuccess[idx] ? (
-                                  <a href={prSuccess[idx]} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm bg-surface-variant text-on-surface px-3.5 py-2 rounded-lg font-medium hover:opacity-90">
-                                    <ExternalLink size={16} /> View PR
+                                  <a href={prSuccess[idx]} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-surface-variant text-on-surface px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg font-medium hover:opacity-90">
+                                    <ExternalLink className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> View PR
                                   </a>
                                 ) : (
                                   <button
                                     onClick={() => handleCreatePR(idx, finding)}
                                     disabled={prLoading[idx]}
-                                    className="flex items-center gap-2 text-sm bg-[#2ea043] hover:bg-[#2c974b] text-white px-3.5 py-2 rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
+                                    className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm bg-[#2ea043] hover:bg-[#2c974b] text-white px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg transition-colors font-medium disabled:opacity-50 cursor-pointer"
                                   >
                                     {prLoading[idx] ? (
-                                      <><Loader2 size={16} className="animate-spin" /> Generating Fix...</>
+                                      <><Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin shrink-0" /> Generating Fix...</>
                                     ) : (
-                                      <><GitPullRequest size={16} /> 1-Click Auto-Fix PR</>
+                                      <><GitPullRequest className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> 1-Click Auto-Fix PR</>
                                     )}
                                   </button>
                                 )}
