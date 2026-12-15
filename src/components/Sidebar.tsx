@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
@@ -174,6 +174,13 @@ const UTILITY_ITEMS: NavItemConfig[] = [
 
 export default function Sidebar({ currentView, setView, isOpen, onClose }: SidebarProps) {
   const [engineStatus, setEngineStatus] = useState<'checking' | 'online' | 'waking'>('checking');
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (isOpen && navRef.current) {
+      navRef.current.scrollTop = 0;
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     let active = true;
@@ -250,12 +257,12 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
       {/* Mobile overlay */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden"
+          className="fixed inset-0 bg-background/90 backdrop-blur-md z-50 md:hidden"
           onClick={onClose}
         />
       )}
       <aside
-        className={`w-[min(272px,calc(100vw-1.5rem))] sm:w-[260px] fixed left-3 sm:left-4 top-3 sm:top-4 bottom-3 sm:bottom-4 rounded-2xl sm:rounded-3xl glass-panel flex flex-col py-4 sm:py-5 z-50 transition-transform duration-300 ${
+        className={`w-[min(272px,calc(100vw-1.5rem))] sm:w-[260px] fixed left-3 sm:left-4 top-3 sm:top-4 bottom-3 sm:bottom-4 rounded-2xl sm:rounded-3xl glass-panel flex flex-col py-4 sm:py-5 z-[60] transition-transform duration-300 ${
           isOpen ? 'translate-x-0' : '-translate-x-[120%]'
         } md:translate-x-0`}
       >
@@ -288,7 +295,7 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
         </div>
 
         {/* Main Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 space-y-5 py-1">
+        <nav ref={navRef} className="flex-1 overflow-y-auto px-3 space-y-5 py-1">
           <div>
             <p className="px-2.5 pb-1.5 text-[10px] font-bold text-on-surface-variant/75 uppercase tracking-widest">
               Workspace

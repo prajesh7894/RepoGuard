@@ -175,8 +175,15 @@ export default function Landing({ setView }: LandingProps) {
               </div>
             </div>
 
-            <div className="relative w-full min-h-[430px] sm:min-h-[460px] lg:h-[600px] animate-fade-in-up delay-200 mt-4 lg:mt-0">
-              <div className="absolute inset-0 rounded-2xl border border-outline-variant/20 bg-surface-container-low/80 backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col lg:transform lg:rotate-1 hover:rotate-0 transition-transform duration-500">
+            <div className="relative w-full min-h-[430px] sm:min-h-[460px] lg:h-[600px] animate-fade-in-up delay-200 mt-4 lg:mt-0 flex flex-col">
+              <div className="relative self-end mb-2.5 sm:mb-0 sm:self-auto sm:absolute sm:-top-5 sm:-right-4 z-20 bg-surface-container border border-outline-variant/30 px-3 py-2 sm:p-4 rounded-xl shadow-lg animate-fade-in-up delay-300">
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <Lock className="text-secondary w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                  <span className="text-xs sm:text-sm font-medium whitespace-nowrap">{stats.scansExecuted}+ Security Audits Completed</span>
+                </div>
+              </div>
+
+              <div className="relative flex-1 lg:absolute lg:inset-0 rounded-2xl border border-outline-variant/20 bg-surface-container-low/80 backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col lg:transform lg:rotate-1 hover:rotate-0 transition-transform duration-500">
                 <div className="h-9 sm:h-10 border-b border-outline-variant/20 flex items-center px-3 sm:px-4 gap-2 bg-surface-container/50 shrink-0">
                   <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-error/80"></div>
                   <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-secondary-container/80"></div>
@@ -234,13 +241,6 @@ export default function Landing({ setView }: LandingProps) {
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
-
-              <div className="absolute -top-3 right-2 sm:-top-5 sm:-right-4 bg-surface-container border border-outline-variant/30 px-3 py-2 sm:p-4 rounded-xl shadow-lg animate-fade-in-up delay-300">
-                <div className="flex items-center gap-1.5 sm:gap-2">
-                  <Lock className="text-secondary w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                  <span className="text-xs sm:text-sm font-medium whitespace-nowrap">{stats.scansExecuted}+ Security Audits Completed</span>
                 </div>
               </div>
             </div>
