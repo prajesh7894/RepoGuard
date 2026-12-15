@@ -134,6 +134,9 @@ html, body {
 }
 body {
     background-color: var(--color-background);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, color-mix(in srgb, var(--color-primary-container) 18%, transparent), transparent),
+      radial-gradient(circle at 85% 85%, color-mix(in srgb, var(--color-secondary) 8%, transparent), transparent 45%);
     color: var(--color-on-background);
     font-family: 'Geist', sans-serif;
     overflow-x: hidden;

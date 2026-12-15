@@ -12,8 +12,9 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
   const [scanLogs, setScanLogs] = useState<string[]>([]);
-  const [scanResult, setScanResult] = useState<{ findings: any[]; score: number } | null>(null);
+  const [scanResult, setScanResult] = useState<{ findings: any[]; score: number; repoId?: number } | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [repoSearch, setRepoSearch] = useState('');
   const [repoUrl, setRepoUrl] = useState(() => {
     try {
       const quick = sessionStorage.getItem('rg_quick_scan_url');
@@ -119,7 +120,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
             } else if (data.type === 'done') {
               finished = true;
               setScanProgress(100);
-              setScanResult({ findings: Array.isArray(data.findings) ? data.findings : [], score: data.score ?? 100 });
+              setScanResult({ findings: Array.isArray(data.findings) ? data.findings : [], score: data.score ?? 100, repoId: repo.id });
               setScanLogs(prev => [...prev, `[${timestamp()}] > Scan finished. Found ${data.findings.length} issues. Score: ${data.score}/100.`]);
               eventSource?.close();
               window.dispatchEvent(new CustomEvent('scan_update', {
@@ -256,12 +257,21 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                         <Package className="text-secondary" size={24} />
                         <h4 className="font-body-lg font-medium">Connected Repositories</h4>
                       </div>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">Choose from repositories already linked to your RepoGuard workspace.</p>
-                      <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
+                      <p className="font-body-sm text-body-sm text-on-surface-variant mb-3">Choose from repositories already linked to your RepoGuard workspace.</p>
+                      <input
+                        type="text"
+                        value={repoSearch}
+                        onChange={(e) => setRepoSearch(e.target.value)}
+                        placeholder="Filter connected repos..."
+                        className="w-full mb-3 bg-surface-container-lowest/60 border border-outline-variant/30 rounded px-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary"
+                      />
+                      <div className="space-y-2 max-h-44 overflow-y-auto pr-2 custom-scrollbar">
                         {repos.length === 0 ? (
                           <div className="text-sm text-on-surface-variant p-2">No connected repositories yet. Enter an external URL on the right.</div>
                         ) : (
-                          repos.map(repo => (
+                          repos
+                            .filter(r => !repoSearch.trim() || r.name?.toLowerCase().includes(repoSearch.toLowerCase()))
+                            .map(repo => (
                             <label key={repo.id} className={`flex items-center p-3 rounded border cursor-pointer transition-colors ${repoUrl === repo.url ? 'bg-primary/10 border-primary/50' : 'bg-surface-container-lowest border-outline-variant/20 hover:bg-surface-variant/30'}`}>
                               <input
                                 className="form-radio text-primary bg-transparent border-outline-variant mr-3 focus:ring-primary focus:ring-offset-0"
@@ -296,13 +306,23 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                           value={repoUrl}
                           onChange={(e) => { setRepoUrl(e.target.value); setUrlError(''); }}
                         />
-                        <button
-                          type="button"
-                          onClick={() => { setRepoUrl('https://github.com/OWASP/NodeGoat.git'); setUrlError(''); }}
-                          className="mt-2 text-xs text-primary hover:underline cursor-pointer"
-                        >
-                          Use demo repo (OWASP/NodeGoat)
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2 mt-3">
+                          <span className="text-[11px] text-on-surface-variant">Presets:</span>
+                          <button
+                            type="button"
+                            onClick={() => { setRepoUrl('https://github.com/OWASP/NodeGoat.git'); setUrlError(''); }}
+                            className="text-xs px-2.5 py-1 rounded-md bg-surface-variant text-on-surface hover:text-primary cursor-pointer"
+                          >
+                            OWASP/NodeGoat
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setRepoUrl('https://github.com/prajesh7894/RepoGuard.git'); setUrlError(''); }}
+                            className="text-xs px-2.5 py-1 rounded-md bg-surface-variant text-on-surface hover:text-primary cursor-pointer"
+                          >
+                            RepoGuard
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -558,9 +578,15 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                   </button>
                   <button
                     className="px-6 py-2 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors cursor-pointer"
-                    onClick={() => setView ? setView('repositories') : window.location.reload()}
+                    onClick={() => {
+                      if (scanResult?.repoId) {
+                        try { sessionStorage.setItem('rg_open_repo_id', String(scanResult.repoId)); } catch {}
+                      }
+                      if (setView) setView('repositories');
+                      else window.location.reload();
+                    }}
                   >
-                    View Report
+                    Inspect Full Repo Report
                   </button>
                 </div>
               )}

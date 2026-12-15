@@ -55,6 +55,7 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
   // Connect Repo Modal
   const [isConnectModalOpen, setIsConnectModalOpen] = useState(false);
   const [newRepoUrl, setNewRepoUrl] = useState('');
+  const [newRepoLang, setNewRepoLang] = useState('Unknown');
   const [connecting, setConnecting] = useState(false);
 
   // CI/CD Webhook Modal
@@ -76,7 +77,17 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
       const data = await res.json();
       const safeData = Array.isArray(data) ? data : [];
       setRepos(safeData);
-      setSelectedRepo((prev: any) => prev ? safeData.find((r: any) => r.id === prev.id) || null : null);
+      let openTargetId: string | null = null;
+      try {
+        openTargetId = sessionStorage.getItem('rg_open_repo_id');
+        if (openTargetId) sessionStorage.removeItem('rg_open_repo_id');
+      } catch {}
+      setSelectedRepo((prev: any) => {
+        if (openTargetId) {
+          return safeData.find((r: any) => String(r.id) === openTargetId) || prev;
+        }
+        return prev ? safeData.find((r: any) => r.id === prev.id) || null : null;
+      });
       try {
         localStorage.setItem('rg_cached_repos', JSON.stringify(safeData));
       } catch {}
@@ -179,13 +190,14 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ name, url, lang: 'Unknown', visibility: 'Public' })
+        body: JSON.stringify({ name, url, lang: newRepoLang, visibility: 'Public' })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || 'Failed to connect repository');
       }
       setNewRepoUrl('');
+      setNewRepoLang('Unknown');
       setIsConnectModalOpen(false);
       await fetchRepos();
       showToast('Repository Connected', `${name} is ready for scanning.`, 'success');
@@ -530,6 +542,37 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
                   placeholder="https://github.com/OWASP/NodeGoat.git"
                   className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2.5 text-sm text-on-surface font-code-sm focus:outline-none focus:border-primary"
                 />
+                <div className="flex items-center gap-2 mt-2">
+                  <button
+                    type="button"
+                    onClick={() => { setNewRepoUrl('https://github.com/OWASP/NodeGoat.git'); setNewRepoLang('JavaScript'); }}
+                    className="text-[11px] px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant hover:text-primary cursor-pointer"
+                  >
+                    + OWASP/NodeGoat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setNewRepoUrl('https://github.com/prajesh7894/RepoGuard.git'); setNewRepoLang('TypeScript'); }}
+                    className="text-[11px] px-2 py-0.5 rounded bg-surface-variant text-on-surface-variant hover:text-primary cursor-pointer"
+                  >
+                    + RepoGuard
+                  </button>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-on-surface-variant mb-1.5">Primary Language</label>
+                <select
+                  value={newRepoLang}
+                  onChange={(e) => setNewRepoLang(e.target.value)}
+                  className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-sm text-on-surface focus:outline-none focus:border-primary"
+                >
+                  <option value="Unknown">Auto-detect</option>
+                  <option value="JavaScript">JavaScript</option>
+                  <option value="TypeScript">TypeScript</option>
+                  <option value="Python">Python</option>
+                  <option value="Go">Go</option>
+                  <option value="Java">Java</option>
+                </select>
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setIsConnectModalOpen(false)} className="px-4 py-2 text-sm text-on-surface-variant hover:text-on-surface cursor-pointer">

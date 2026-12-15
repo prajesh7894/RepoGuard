@@ -4,6 +4,7 @@ import { View } from './types';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import AiAssistantDrawer from './components/AiAssistantDrawer';
+import CommandPalette from './components/CommandPalette';
 import ToastContainer from './components/ToastContainer';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 
@@ -63,13 +64,14 @@ function MainApp() {
         }
         return 'dashboard';
       }
-    } catch (e) {}
+    } catch {}
 
     return 'landing';
   };
 
-  const [currentView, setCurrentView] = useState<View>(getInitialView);
+  const [currentView, setCurrentView] = useState<View>(getInitialView());
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
@@ -80,7 +82,7 @@ function MainApp() {
       if (!AUTH_CHROME_HIDDEN.includes(view)) {
         localStorage.setItem('last_view', view);
       }
-    } catch (e) {}
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -97,11 +99,24 @@ function MainApp() {
     setIsSidebarOpen(false);
   }, [currentView]);
 
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (user) {
+          setIsCommandPaletteOpen(prev => !prev);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [user]);
+
   // WebSocket Connection (handles both local dev proxy and Render production directly)
   useEffect(() => {
     if (!user) return;
     let ws: WebSocket | null = null;
-    let closed = false;
 
     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     const wsUrl = isLocal
@@ -120,17 +135,11 @@ function MainApp() {
           console.error('Failed to parse WS message', err);
         }
       };
-      ws.onerror = () => {
-        // Silent fallback: views also poll/refresh cleanly without WS
-      };
-    } catch {
-      // Ignore WebSocket errors on restricted networks
-    }
+      ws.onerror = () => {};
+    } catch {}
 
     return () => {
-      closed = true;
-      if (ws && !closed) ws.close();
-      else ws?.close();
+      ws?.close();
     };
   }, [user]);
 
@@ -163,6 +172,7 @@ function MainApp() {
         {showChrome && (
           <Header
             onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
             setView={handleSetView}
             onOpenSidebar={() => setIsSidebarOpen(true)}
           />
@@ -185,19 +195,25 @@ function MainApp() {
             {currentView === 'compliance' && <Compliance />}
             {currentView === 'audit_logs' && <AuditLogs />}
             {currentView === 'settings' && <Settings />}
-            {currentView === 'help' && <Help />}
+            {currentView === 'help' && <Help setView={handleSetView} />}
             {currentView === 'reports' && <Reports />}
             {currentView === 'integrations' && <Integrations setView={handleSetView} />}
             {currentView === 'team' && <Team />}
             {currentView === 'product' && <Product />}
             {currentView === 'solutions' && <Solutions />}
-            {currentView === 'pricing' && <Pricing />}
-            {currentView === 'docs' && <Docs />}
+            {currentView === 'pricing' && <Pricing setView={handleSetView} />}
+            {currentView === 'docs' && <Docs setView={handleSetView} />}
           </Suspense>
         </div>
       </div>
 
       <AiAssistantDrawer isOpen={isAiAssistantOpen} onClose={() => setIsAiAssistantOpen(false)} />
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        setView={handleSetView}
+        onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+      />
       <ToastContainer />
     </div>
   );

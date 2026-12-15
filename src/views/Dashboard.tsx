@@ -191,9 +191,25 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
           type="text"
           value={quickUrl}
           onChange={(e) => setQuickUrl(e.target.value)}
-          placeholder="Paste any public GitHub URL (or leave empty to scan OWASP/NodeGoat demo)..."
+          placeholder="Paste any public GitHub URL (or click a preset)..."
           className="flex-1 min-w-[220px] bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-sm font-code-sm text-on-surface focus:outline-none focus:border-primary"
         />
+        <div className="hidden lg:flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setQuickUrl('https://github.com/OWASP/NodeGoat.git')}
+            className="px-2.5 py-1.5 rounded-md bg-surface-container-highest border border-outline-variant/30 text-xs text-on-surface-variant hover:text-primary hover:border-primary/40 cursor-pointer"
+          >
+            NodeGoat Demo
+          </button>
+          <button
+            type="button"
+            onClick={() => setQuickUrl('https://github.com/prajesh7894/RepoGuard.git')}
+            className="px-2.5 py-1.5 rounded-md bg-surface-container-highest border border-outline-variant/30 text-xs text-on-surface-variant hover:text-primary hover:border-primary/40 cursor-pointer"
+          >
+            RepoGuard
+          </button>
+        </div>
         <button
           type="submit"
           className="px-4 py-2 bg-primary-container hover:bg-primary-container/90 text-white rounded-lg text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors"
@@ -521,7 +537,10 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
                   return (
                     <div
                       key={repo.id}
-                      onClick={() => setView && setView('repositories')}
+                      onClick={() => {
+                        try { sessionStorage.setItem('rg_open_repo_id', String(repo.id)); } catch {}
+                        setView && setView('repositories');
+                      }}
                       className="group flex items-center justify-between p-3 rounded-lg hover:bg-surface-variant/30 transition-colors border border-transparent hover:border-outline-variant/20 cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">

@@ -6,11 +6,12 @@ import { useState, useEffect } from 'react';
 
 interface HeaderProps {
   onOpenAiAssistant: () => void;
+  onOpenCommandPalette?: () => void;
   setView: (view: View) => void;
   onOpenSidebar?: () => void;
 }
 
-export default function Header({ onOpenAiAssistant, setView, onOpenSidebar }: HeaderProps) {
+export default function Header({ onOpenAiAssistant, onOpenCommandPalette, setView, onOpenSidebar }: HeaderProps) {
   const { user, token, logout } = useAuth();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -77,14 +78,24 @@ export default function Header({ onOpenAiAssistant, setView, onOpenSidebar }: He
           <div className="relative hidden sm:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
             <input
-              className="bg-surface-container-highest border border-outline-variant/30 rounded-full pl-10 pr-4 py-1 text-body-sm font-body-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-on-surface placeholder:text-on-surface-variant/50 w-40 lg:w-48 xl:w-64 input-glow"
-              placeholder="Search repositories, scans..."
+              className="bg-surface-container-highest border border-outline-variant/30 rounded-full pl-10 pr-16 py-1 text-body-sm font-body-sm focus:outline-none focus:ring-2 focus:ring-primary/50 text-on-surface placeholder:text-on-surface-variant/50 w-44 lg:w-56 xl:w-72 input-glow"
+              placeholder="Search repos, scans..."
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => setIsSearchOpen(true)}
               onBlur={() => setTimeout(() => setIsSearchOpen(false), 180)}
             />
+            {onOpenCommandPalette && (
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                title="Open Command Palette (Ctrl+K)"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-code-sm text-on-surface-variant bg-surface-container px-2 py-0.5 rounded-full border border-outline-variant/40 hover:text-primary hover:border-primary/40 cursor-pointer"
+              >
+                Ctrl+K
+              </button>
+            )}
 
             {isSearchOpen && searchQuery.trim() && (
               <div className="absolute top-full left-0 mt-2 w-80 bg-surface-container-high border border-outline-variant/30 rounded-xl shadow-lg overflow-hidden py-2 z-50">
