@@ -1,4 +1,5 @@
-import { PlayCircle, ArrowRight, Brain, Lock, Key, Network, ShieldCheck, Gavel, LayoutDashboard } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowRight, Brain, Lock, Key, Network, ShieldCheck, Gavel, LayoutDashboard, Cpu, Database, GitBranch, Sparkles, Terminal } from 'lucide-react';
 import { View } from '../types';
 import ShaderBackground from '../components/ShaderBackground';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,8 +8,38 @@ interface LandingProps {
   setView: (view: View) => void;
 }
 
+interface PublicStats {
+  reposMonitored: number;
+  scansExecuted: number;
+  criticalIssues: number;
+  totalFindings: number;
+  avgHealthScore: number;
+  scannerEngines: number;
+  detectionRules: number;
+}
+
 export default function Landing({ setView }: LandingProps) {
   const { user } = useAuth();
+  const [stats, setStats] = useState<PublicStats>({
+    reposMonitored: 0,
+    scansExecuted: 0,
+    criticalIssues: 0,
+    totalFindings: 0,
+    avgHealthScore: 100,
+    scannerEngines: 4,
+    detectionRules: 36,
+  });
+
+  useEffect(() => {
+    fetch('/api/public/stats')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && typeof data.scannerEngines === 'number') {
+          setStats(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -25,18 +56,18 @@ export default function Landing({ setView }: LandingProps) {
           </nav>
           <div className="flex items-center gap-4">
             {user ? (
-              <button 
-                  onClick={() => setView('dashboard')}
-                  className="bg-primary-container text-white px-5 py-1.5 rounded-full font-body-sm text-body-sm hover:bg-primary-container/90 transition-all shadow-lg shadow-primary-container/20 cursor-pointer flex items-center gap-2"
+              <button
+                onClick={() => setView('dashboard')}
+                className="bg-primary-container text-white px-5 py-1.5 rounded-full font-body-sm text-body-sm hover:bg-primary-container/90 transition-all shadow-lg shadow-primary-container/20 cursor-pointer flex items-center gap-2"
               >
                 <LayoutDashboard size={14} /> Open Dashboard
               </button>
             ) : (
               <>
                 <button onClick={() => setView('login')} className="hidden md:block font-body-sm text-body-sm text-on-surface hover:text-primary transition-colors cursor-pointer">Login</button>
-                <button 
-                    onClick={() => setView('login')}
-                    className="bg-primary-container text-white px-4 py-1.5 rounded-full font-body-sm text-body-sm hover:bg-primary-container/90 transition-all shadow-lg shadow-primary-container/20 cursor-pointer"
+                <button
+                  onClick={() => setView('login')}
+                  className="bg-primary-container text-white px-4 py-1.5 rounded-full font-body-sm text-body-sm hover:bg-primary-container/90 transition-all shadow-lg shadow-primary-container/20 cursor-pointer"
                 >
                   Start Scanning
                 </button>
@@ -50,37 +81,37 @@ export default function Landing({ setView }: LandingProps) {
         <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0 z-0">
             <div className="w-full h-full opacity-60">
-                <ShaderBackground />
+              <ShaderBackground />
             </div>
           </div>
           <div className="hero-glow"></div>
-          
+
           <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 w-full grid lg:grid-cols-2 gap-12 items-center py-20">
             <div className="flex flex-col gap-6 animate-fade-in-up">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/10 w-fit">
                 <Brain className="text-secondary" size={16} />
-                <span className="font-label-caps text-label-caps text-primary tracking-wider uppercase">AI-Powered Security</span>
+                <span className="font-label-caps text-label-caps text-primary tracking-wider uppercase">AI-Powered DevSecOps</span>
               </div>
-              
+
               <h1 className="font-display-lg text-4xl lg:text-[64px] leading-[1.1] tracking-tight text-white font-bold">
                 Scan. Detect. Secure. <br />
                 <span className="gradient-text">Your Repositories Protected by AI.</span>
               </h1>
-              
+
               <p className="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
-                Enterprise-grade DevSecOps platform that seamlessly integrates into your workflow. Detect secrets, analyze dependencies, and remediate vulnerabilities before they reach production.
+                Modular security auditing platform built with FastAPI, React, and Gemini AI. Detect hardcoded secrets, inspect Python AST vulnerabilities, check OSV CVEs, and generate automated remediation fixes.
               </p>
-              
+
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
                 {user ? (
                   <>
-                    <button 
+                    <button
                       onClick={() => setView('dashboard')}
                       className="bg-primary-container text-white px-8 py-3.5 rounded-full font-body-lg text-body-lg text-center hover:bg-primary-container/90 transition-all shadow-[0_0_20px_rgba(37,99,235,0.3)] cursor-pointer flex items-center justify-center gap-2"
                     >
                       <LayoutDashboard size={18} /> Go to Dashboard
                     </button>
-                    <button 
+                    <button
                       onClick={() => setView('new_scan')}
                       className="bg-white/10 hover:bg-white/15 text-white px-6 py-3.5 rounded-full font-body-lg text-body-lg text-center transition-all cursor-pointer border border-white/10"
                     >
@@ -88,53 +119,54 @@ export default function Landing({ setView }: LandingProps) {
                     </button>
                   </>
                 ) : (
-                  <button 
+                  <button
                     onClick={() => setView('login')}
                     className="bg-primary-container text-white px-8 py-3.5 rounded-full font-body-lg text-body-lg text-center hover:bg-primary-container/90 transition-all shadow-[0_0_20px_rgba(37,99,235,0.3)] cursor-pointer"
                   >
-                    Start Free Trial
+                    Launch Security Workspace
                   </button>
                 )}
               </div>
-              
-              <div className="flex items-center gap-4 mt-8 text-on-surface-variant font-body-sm text-sm">
-                <div className="flex -space-x-2">
-                  <img className="w-8 h-8 rounded-full border-2 border-background object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAm2_p7IvBiLD4dyruBg8beU14vqDUv0FxjycUutjxEmoU4F3Vzhq3FJFSbi62PprQJU0axiHz-sMKoVZgTK7T-XcQovEstxrVxFE91vFMxOfMEmAUKRohaQvFNa2mxRMWFodLmu31j0cNC2ngPItacKS_Czn5GZNuPoSGl9LfjkgsdPzn7yyod2Bh8HeZdAqKiqT-y-SzAsEoYbMrBSMErfE19HRmRYYzPYJ4WWekKfKt3T3gnNXUz4Zmq1iDDIhJnahWnzuB3_tw" alt="User 1" />
-                  <img className="w-8 h-8 rounded-full border-2 border-background object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB0POUgbRdVnOnxgceTGovD4fOlrxFQn8JX8G2mgFncgRNY4yMAKJW6MpIX8bZE6I8PTj0-3zW_ty5z4H374ZDwS3bTmpkIc4TOamg429itJtUMzJbDOIcvQP8LvDcupOCyb_kelOc68MdSgMGpDKu_K5zFvxd-ax1yS9Hcc2fti-5Pgonvq1aVIsOgv-Xi56bGJMlSeuR6KvMdDGiJUZiTXlldN0QpuhQ1vQcOPeLrSqilth1HgzdbORkcHe7bTvinqKCiN-3qm1s" alt="User 2" />
-                  <img className="w-8 h-8 rounded-full border-2 border-background object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBlOdPyHN7jzky2YCX2mRhb2_hQ8NAjgZBJEBQvN79y4ZYRNQJCvs90OSoWEwnqinco8jB6l5AWjtumwJcdWEmiNU4cTdYMoEz_ofDiK6az6XCZe0wzPJvdPm-1FjpWnd5iFWaI-aEXv-Tvw00Wj7o0XGSLEJ4iyKzRh84oyZ3kn7v7LzlSvUOAMf7pDIawpA4lzQ0oJT2wyUP_bL1aiJZvdsnVDNC6cOCFxRAFSSGJXRubvmFBDObwLXx6-cRIDcPbdsvS5yrXmOc" alt="User 3" />
-                </div>
-                <p>Joined by 50,000+ developers</p>
+
+              <div className="flex flex-wrap items-center gap-3 mt-6 text-on-surface-variant font-body-sm text-sm">
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/30 text-xs">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                  Live Database Telemetry: {stats.reposMonitored} Repos • {stats.scansExecuted} Scans • {stats.scannerEngines} Active Scanners
+                </span>
               </div>
             </div>
-            
+
             <div className="relative w-full aspect-square lg:aspect-auto lg:h-[600px] animate-fade-in-up delay-200">
-              <div className="absolute inset-0 rounded-2xl border border-outline-variant/20 bg-surface-container-low/80 backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col transform rotate-2 hover:rotate-0 transition-transform duration-500">
+              <div className="absolute inset-0 rounded-2xl border border-outline-variant/20 bg-surface-container-low/80 backdrop-blur-xl shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden flex flex-col transform rotate-1 hover:rotate-0 transition-transform duration-500">
                 <div className="h-10 border-b border-outline-variant/20 flex items-center px-4 gap-2 bg-surface-container/50">
                   <div className="w-3 h-3 rounded-full bg-error/80"></div>
                   <div className="w-3 h-3 rounded-full bg-secondary-container/80"></div>
                   <div className="w-3 h-3 rounded-full bg-primary/80"></div>
+                  <span className="ml-2 text-[11px] font-code-sm text-on-surface-variant">live-telemetry://repoguard</span>
                 </div>
-                
+
                 <div className="p-6 flex-grow flex flex-col gap-6">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="bg-surface p-4 rounded-xl border border-outline-variant/10">
                       <div className="text-on-surface-variant text-xs mb-1">Critical Issues</div>
-                      <div className="text-error font-display-lg text-2xl font-bold">0</div>
+                      <div className="text-error font-display-lg text-2xl font-bold">{stats.criticalIssues}</div>
                     </div>
                     <div className="bg-surface p-4 rounded-xl border border-outline-variant/10">
-                      <div className="text-on-surface-variant text-xs mb-1">Repos Scanned</div>
-                      <div className="text-primary font-display-lg text-2xl font-bold">142</div>
+                      <div className="text-on-surface-variant text-xs mb-1">Repos Monitored</div>
+                      <div className="text-primary font-display-lg text-2xl font-bold">{stats.reposMonitored}</div>
                     </div>
                     <div className="bg-surface p-4 rounded-xl border border-outline-variant/10">
-                      <div className="text-on-surface-variant text-xs mb-1">Health Score</div>
-                      <div className="text-secondary font-display-lg text-2xl font-bold">98%</div>
+                      <div className="text-on-surface-variant text-xs mb-1">Avg Health Score</div>
+                      <div className="text-secondary font-display-lg text-2xl font-bold">{stats.avgHealthScore}%</div>
                     </div>
                   </div>
-                  
+
                   <div className="flex-grow bg-surface rounded-xl border border-outline-variant/10 p-4 flex flex-col">
                     <div className="flex justify-between items-center mb-4">
-                      <div className="text-sm font-medium text-on-surface">Vulnerability Trend</div>
-                      <div className="text-xs text-secondary bg-secondary/10 px-2 py-1 rounded">-12% this week</div>
+                      <div className="text-sm font-medium text-on-surface">Modular Scan Pipeline</div>
+                      <div className="text-xs text-secondary bg-secondary/10 px-2 py-1 rounded">
+                        {stats.detectionRules} Active Rules
+                      </div>
                     </div>
                     <div className="flex-grow relative">
                       <div className="absolute inset-0 flex flex-col justify-between">
@@ -153,21 +185,23 @@ export default function Landing({ setView }: LandingProps) {
                       </div>
                     </div>
                   </div>
-                  
-                  <div className="bg-error-container/10 border border-error/20 rounded-lg p-3 flex items-start gap-3">
-                    <AlertTriangle className="text-error" size={20} />
+
+                  <div className="bg-primary/10 border border-primary/20 rounded-lg p-3 flex items-start gap-3">
+                    <Terminal className="text-primary shrink-0 mt-0.5" size={18} />
                     <div>
-                      <div className="text-sm text-error font-medium">Outdated Dependency Detected</div>
-                      <div className="text-xs text-on-surface-variant mt-1">lodash v4.17.15 contains known vulnerability (CVE-2020-8203)</div>
+                      <div className="text-sm text-on-surface font-medium">Real-Time OSV &amp; AST Engines</div>
+                      <div className="text-xs text-on-surface-variant mt-1">
+                        Regex • Shannon Entropy • Bandit AST • OSV Batch CVE Lookup
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-              
+
               <div className="absolute -top-6 -right-6 bg-surface-container border border-outline-variant/30 p-4 rounded-xl shadow-lg animate-fade-in-up delay-300">
                 <div className="flex items-center gap-2">
                   <Lock className="text-secondary" size={16} />
-                  <span className="text-sm font-medium">API Key Secured</span>
+                  <span className="text-sm font-medium">{stats.scansExecuted} Live Scans Recorded</span>
                 </div>
               </div>
             </div>
@@ -176,12 +210,13 @@ export default function Landing({ setView }: LandingProps) {
 
         <section className="py-12 border-y border-outline-variant/10 bg-surface-container-lowest/50">
           <div className="max-w-7xl mx-auto px-4 md:px-8">
-            <p className="text-center text-sm font-label-caps text-on-surface-variant uppercase tracking-widest mb-8">Trusted by engineering teams at</p>
-            <div className="flex flex-wrap justify-center items-center gap-8 md:gap-16 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
-              <div className="text-xl font-display-lg font-bold flex items-center gap-2"><span className="w-6 h-6 rounded-sm bg-current inline-block"></span> Vercel</div>
-              <div className="text-xl font-display-lg font-bold flex items-center gap-2"><span className="w-6 h-6 rounded-full border-4 border-current inline-block"></span> Linear</div>
-              <div className="text-xl font-display-lg font-bold flex items-center gap-2"><svg className="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2z"></path></svg> Supabase</div>
-              <div className="text-xl font-display-lg font-bold flex items-center gap-2"><span className="w-6 h-6 rounded-lg bg-gradient-to-br from-current to-transparent inline-block"></span> Stripe</div>
+            <p className="text-center text-sm font-label-caps text-on-surface-variant uppercase tracking-widest mb-8">Powered by Real Security Engines &amp; Open Standards</p>
+            <div className="flex flex-wrap justify-center items-center gap-8 md:gap-14 text-on-surface-variant">
+              <div className="text-base md:text-lg font-display-lg font-semibold flex items-center gap-2"><GitBranch size={18} className="text-primary" /> GitHub API</div>
+              <div className="text-base md:text-lg font-display-lg font-semibold flex items-center gap-2"><Sparkles size={18} className="text-secondary" /> Gemini AI</div>
+              <div className="text-base md:text-lg font-display-lg font-semibold flex items-center gap-2"><Database size={18} className="text-emerald-400" /> OSV.dev CVE DB</div>
+              <div className="text-base md:text-lg font-display-lg font-semibold flex items-center gap-2"><Cpu size={18} className="text-amber-400" /> Bandit Python AST</div>
+              <div className="text-base md:text-lg font-display-lg font-semibold flex items-center gap-2"><ShieldCheck size={18} className="text-purple-400" /> FastAPI + React</div>
             </div>
           </div>
         </section>
@@ -190,9 +225,9 @@ export default function Landing({ setView }: LandingProps) {
           <div className="max-w-7xl mx-auto px-4 md:px-8">
             <div className="text-center max-w-2xl mx-auto mb-16 animate-fade-in-up">
               <h2 className="font-display-lg text-3xl md:text-4xl font-bold mb-4">Comprehensive Security Canvas</h2>
-              <p className="text-on-surface-variant text-body-lg">Every commit, every dependency, scrutinized by our AI engine to ensure zero vulnerabilities make it to production.</p>
+              <p className="text-on-surface-variant text-body-lg">Every commit and dependency audited by RepoGuard's modular scanning engines before reaching production.</p>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="glass-card rounded-2xl p-8 md:col-span-2 flex flex-col justify-between group overflow-hidden relative min-h-[320px] animate-fade-in-up delay-100">
                 <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -mr-20 -mt-20 group-hover:bg-primary/20 transition-colors"></div>
@@ -201,21 +236,21 @@ export default function Landing({ setView }: LandingProps) {
                     <Key className="text-primary" size={24} />
                   </div>
                   <h3 className="text-xl font-bold mb-2">Real-time Secret Scanning</h3>
-                  <p className="text-on-surface-variant text-sm max-w-md">Instantly detect hardcoded API keys, tokens, and credentials in every commit. Prevent accidental exposure before the code is even pushed.</p>
+                  <p className="text-on-surface-variant text-sm max-w-md">Detect hardcoded API keys, database URIs, private keys, and high-entropy credentials using regex + Shannon entropy analysis.</p>
                 </div>
                 <div className="mt-8 code-block p-4 rounded-lg text-xs text-on-surface-variant relative z-10">
-                  <div className="text-error mb-1">const AWS_KEY = "AKIAIOSFODNN7EXAMPLE"; <span className="text-error/50"> // ⚠️ Hardcoded secret detected</span></div>
-                  <div className="text-primary">const db = new Database(process.env.DB_URL); <span className="text-primary/50"> // ✓ Secure</span></div>
+                  <div className="text-error mb-1">const AWS_KEY = "AKIAIOSFODNN7EXAMPLE"; <span className="text-error/50"> // Hardcoded secret detected</span></div>
+                  <div className="text-primary">const db = new Database(process.env.DB_URL); <span className="text-primary/50"> // Safe environment variable</span></div>
                 </div>
               </div>
-              
+
               <div className="glass-card rounded-2xl p-8 flex flex-col group min-h-[320px] relative overflow-hidden animate-fade-in-up delay-200">
                 <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-secondary to-primary opacity-50 group-hover:opacity-100 transition-opacity"></div>
                 <div className="w-12 h-12 rounded-xl bg-secondary/10 flex items-center justify-center mb-6 border border-secondary/20">
                   <Brain className="text-secondary" size={24} />
                 </div>
                 <h3 className="text-xl font-bold mb-2">AI Security Audit</h3>
-                <p className="text-on-surface-variant text-sm flex-grow">Our LLM-powered engine analyzes code logic to identify complex business logic flaws that static analysis misses.</p>
+                <p className="text-on-surface-variant text-sm flex-grow">Gemini AI reviews snippets for SQL injection, XSS, and command injection and produces drop-in remediated code.</p>
                 <button
                   onClick={() => setView('ai_security_review')}
                   className="mt-4 flex items-center gap-2 text-sm text-secondary font-medium cursor-pointer hover:underline w-fit"
@@ -229,16 +264,16 @@ export default function Landing({ setView }: LandingProps) {
                   <Network className="text-tertiary" size={24} />
                 </div>
                 <h3 className="text-xl font-bold mb-2">Dependency Mapping</h3>
-                <p className="text-on-surface-variant text-sm">Visualize and secure your entire software supply chain. Automated pull requests to update vulnerable packages.</p>
+                <p className="text-on-surface-variant text-sm">Query npm and PyPI manifests in real time via OSV.dev to pinpoint known CVEs and visualize affected dependency trees.</p>
               </div>
 
               <div className="glass-card rounded-2xl p-8 md:col-span-2 flex flex-col md:flex-row items-center gap-8 animate-fade-in-up delay-400">
                 <div className="flex-1">
                   <div className="inline-flex items-center gap-2 px-2 py-1 rounded bg-surface-variant mb-4 text-xs font-medium text-on-surface-variant border border-outline-variant/20">
-                    SOC2 · ISO27001 · GDPR
+                    SOC2 · HIPAA · Audit Trail
                   </div>
                   <h3 className="text-xl font-bold mb-2">Continuous Compliance</h3>
-                  <p className="text-on-surface-variant text-sm">Generate auditor-ready reports with a single click. Maintain a pristine security posture mapped directly to major regulatory frameworks.</p>
+                  <p className="text-on-surface-variant text-sm">Generate PDF, CSV, and JSON reports with one click, track immutable audit logs, and monitor readiness scores continuously.</p>
                 </div>
                 <div className="flex gap-4 shrink-0">
                   <div className="w-20 h-24 bg-surface rounded-lg border border-outline-variant/20 flex flex-col items-center justify-center gap-2 shadow-lg">
@@ -260,16 +295,16 @@ export default function Landing({ setView }: LandingProps) {
           <div className="max-w-7xl mx-auto px-4 md:px-8 relative z-10">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center divide-y md:divide-y-0 md:divide-x divide-outline-variant/20">
               <div className="p-8">
-                <div className="font-display-lg text-5xl font-bold text-white mb-2 tracking-tight">100M+</div>
-                <div className="text-primary text-sm font-label-caps uppercase tracking-widest">Repositories Scanned</div>
+                <div className="font-display-lg text-5xl font-bold text-white mb-2 tracking-tight">{stats.scansExecuted}</div>
+                <div className="text-primary text-sm font-label-caps uppercase tracking-widest">Live Scans Executed</div>
               </div>
               <div className="p-8">
-                <div className="font-display-lg text-5xl font-bold text-white mb-2 tracking-tight">50k+</div>
-                <div className="text-secondary text-sm font-label-caps uppercase tracking-widest">Engineering Teams</div>
+                <div className="font-display-lg text-5xl font-bold text-white mb-2 tracking-tight">{stats.scannerEngines}</div>
+                <div className="text-secondary text-sm font-label-caps uppercase tracking-widest">Modular Scanner Engines</div>
               </div>
               <div className="p-8">
-                <div className="font-display-lg text-5xl font-bold text-white mb-2 tracking-tight">99.9%</div>
-                <div className="text-tertiary text-sm font-label-caps uppercase tracking-widest">Detection Rate</div>
+                <div className="font-display-lg text-5xl font-bold text-white mb-2 tracking-tight">{stats.detectionRules}+</div>
+                <div className="text-tertiary text-sm font-label-caps uppercase tracking-widest">Active Detection Rules</div>
               </div>
             </div>
           </div>
@@ -280,10 +315,10 @@ export default function Landing({ setView }: LandingProps) {
             <div className="glass-panel p-12 rounded-3xl border border-primary/20 relative overflow-hidden">
               <div className="absolute inset-0 bg-gradient-to-b from-primary/10 to-transparent"></div>
               <h2 className="relative z-10 font-display-lg text-3xl md:text-4xl font-bold mb-6">Ready to secure your code?</h2>
-              <p className="relative z-10 text-on-surface-variant text-body-lg mb-8 max-w-xl mx-auto">Join thousands of companies using RepoGuard to protect their software supply chain. Setup takes less than 2 minutes.</p>
+              <p className="relative z-10 text-on-surface-variant text-body-lg mb-8 max-w-xl mx-auto">Run automated secret detection, dependency CVE checks, and AI code reviews on any Git repository in seconds.</p>
               <div className="relative z-10 flex flex-col sm:flex-row justify-center gap-4">
-                <button 
-                  onClick={() => setView('login')}
+                <button
+                  onClick={() => setView(user ? 'new_scan' : 'login')}
                   className="bg-primary-container text-white px-8 py-3 rounded-full font-body-lg text-body-lg hover:bg-primary-container/90 transition-all cursor-pointer"
                 >
                   Start Scanning Now
@@ -300,7 +335,7 @@ export default function Landing({ setView }: LandingProps) {
         </section>
 
       </main>
-      
+
       <footer className="border-t border-outline-variant/20 bg-surface-container-lowest pt-16 pb-8">
         <div className="max-w-7xl mx-auto px-4 md:px-8">
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 mb-12">
@@ -308,11 +343,11 @@ export default function Landing({ setView }: LandingProps) {
               <div className="flex items-center gap-2 mb-4">
                 <span className="font-display-lg text-lg text-on-surface font-semibold">RepoGuard</span>
               </div>
-              <p className="text-on-surface-variant text-sm max-w-xs mb-6">
-                Enterprise DevSecOps platform securing the next generation of software development.
+              <p className="text-on-surface-variant text-sm max-w-xs mb-4">
+                AI-powered DevSecOps platform built by Prajesh Laluvadiya &amp; Tirth Mojidra, guided by Prof. J. S. Gandhi.
               </p>
             </div>
-            
+
             <div>
               <h4 className="font-medium text-on-surface mb-4">Product</h4>
               <ul className="space-y-2 text-sm text-on-surface-variant flex flex-col items-start">
@@ -322,9 +357,9 @@ export default function Landing({ setView }: LandingProps) {
                 <li><button onClick={() => setView('scan_history')} className="hover:text-primary transition-colors cursor-pointer text-left">Scan History</button></li>
               </ul>
             </div>
-            
+
             <div>
-              <h4 className="font-medium text-on-surface mb-4">Scanners & Reports</h4>
+              <h4 className="font-medium text-on-surface mb-4">Scanners &amp; Reports</h4>
               <ul className="space-y-2 text-sm text-on-surface-variant flex flex-col items-start">
                 <li><button onClick={() => setView('reports')} className="hover:text-primary transition-colors cursor-pointer text-left">Reports</button></li>
                 <li><button onClick={() => setView('secret_scanner')} className="hover:text-primary transition-colors cursor-pointer text-left">Secret Scanner</button></li>
@@ -332,7 +367,7 @@ export default function Landing({ setView }: LandingProps) {
                 <li><button onClick={() => setView('ai_security_review')} className="hover:text-primary transition-colors cursor-pointer text-left">AI Security Review</button></li>
               </ul>
             </div>
-            
+
             <div>
               <h4 className="font-medium text-on-surface mb-4">System</h4>
               <ul className="space-y-2 text-sm text-on-surface-variant flex flex-col items-start">
@@ -343,9 +378,9 @@ export default function Landing({ setView }: LandingProps) {
               </ul>
             </div>
           </div>
-          
+
           <div className="pt-8 border-t border-outline-variant/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
-            <p>© 2026 RepoGuard Inc. All rights reserved.</p>
+            <p>© 2026 RepoGuard • Diploma Sem-5 Project (246490316112 &amp; 246490316135).</p>
             <div className="flex gap-4">
               <button onClick={() => setView('docs')} className="hover:text-on-surface transition-colors cursor-pointer">Documentation</button>
               <button onClick={() => setView('help')} className="hover:text-on-surface transition-colors cursor-pointer">Support</button>
@@ -356,8 +391,3 @@ export default function Landing({ setView }: LandingProps) {
     </div>
   );
 }
-
-const AlertTriangle = ({ ...props }) => {
-    return <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-}
-

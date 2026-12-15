@@ -90,6 +90,31 @@ app.add_middleware(
 def health_check():
     return {"status": "ok"}
 
+@app.get("/api/public/stats")
+def get_public_stats(db: Session = Depends(get_db)):
+    from scanner.plugins.regex import SECRET_PATTERNS, PYTHON_PATTERNS, JS_PATTERNS
+    repos = db.query(models.Repository).all()
+    scans = db.query(models.Scan).all()
+    custom_rules_count = db.query(models.CustomRule).count()
+
+    repos_count = len(repos)
+    scans_count = len(scans)
+    total_critical = sum(s.critical or 0 for s in scans)
+    total_high = sum(s.high or 0 for s in scans)
+    total_secrets = sum(s.secrets or 0 for s in scans)
+    avg_health = round(sum((r.score if r.score is not None else 100) for r in repos) / repos_count) if repos_count > 0 else 100
+    built_in_rules = len(SECRET_PATTERNS) + len(PYTHON_PATTERNS) + len(JS_PATTERNS) + custom_rules_count
+
+    return {
+        "reposMonitored": repos_count,
+        "scansExecuted": scans_count,
+        "criticalIssues": total_critical,
+        "totalFindings": total_critical + total_high + total_secrets,
+        "avgHealthScore": avg_health,
+        "scannerEngines": 4,
+        "detectionRules": built_in_rules,
+    }
+
 def record_audit_log(
     db: Session,
     actor: str,
