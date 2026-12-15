@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   ClipboardList,
   Search,
@@ -11,76 +11,67 @@ import {
   GitMerge,
   Activity,
   AlertCircle,
-  ChevronDown
+  ChevronDown,
+  RefreshCw,
+  FolderGit2
 } from 'lucide-react';
-
-const mockLogs = [
-  {
-    id: 'log-1',
-    timestamp: '2026-12-14T14:32:45Z',
-    actor: 'admin@repoguard.dev',
-    event: 'secrets.auto_rotate',
-    resource: 'AWS_ACCESS_KEY_ID',
-    ipAddress: '192.168.1.105',
-    status: 'success'
-  },
-  {
-    id: 'log-2',
-    timestamp: '2026-12-14T12:15:10Z',
-    actor: 'system',
-    event: 'scan.completed',
-    resource: 'OWASP/NodeGoat',
-    ipAddress: 'internal',
-    status: 'success'
-  },
-  {
-    id: 'log-3',
-    timestamp: '2026-12-13T09:45:22Z',
-    actor: 'prajesh@repoguard.dev',
-    event: 'settings.updated',
-    resource: 'compliance.soc2',
-    ipAddress: '10.0.0.42',
-    status: 'success'
-  },
-  {
-    id: 'log-4',
-    timestamp: '2026-12-12T18:20:05Z',
-    actor: 'tirth@repoguard.dev',
-    event: 'pr.merged',
-    resource: 'PR #42 - Bump lodash',
-    ipAddress: '192.168.1.105',
-    status: 'success'
-  },
-  {
-    id: 'log-5',
-    timestamp: '2026-12-11T15:10:33Z',
-    actor: 'unknown',
-    event: 'auth.login.failed',
-    resource: 'admin@repoguard.dev',
-    ipAddress: '45.22.11.89',
-    status: 'failure'
-  }
-];
+import { useAuth } from '../contexts/AuthContext';
 
 export default function AuditLogs() {
+  const { token } = useAuth();
+  const [logs, setLogs] = useState<any[]>(() => {
+    try {
+      const cached = localStorage.getItem('rg_cached_audit_logs');
+      return cached ? JSON.parse(cached) : [];
+    } catch { return []; }
+  });
+  const [loading, setLoading] = useState(() => !localStorage.getItem('rg_cached_audit_logs'));
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failure'>('all');
+
+  const fetchLogs = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const res = await fetch('/api/audit-logs', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const safe = Array.isArray(data) ? data : [];
+        setLogs(safe);
+        try { localStorage.setItem('rg_cached_audit_logs', JSON.stringify(safe)); } catch {}
+      }
+    } catch (e) {
+      console.error('Failed to fetch audit logs', e);
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    fetchLogs();
+    const onUpdate = () => fetchLogs();
+    window.addEventListener('scan_update', onUpdate);
+    return () => window.removeEventListener('scan_update', onUpdate);
+  }, [fetchLogs]);
 
   const getEventIcon = (event: string) => {
     if (event.includes('secrets')) return <Key size={16} className="text-primary" />;
     if (event.includes('scan')) return <Activity size={16} className="text-secondary" />;
+    if (event.includes('repo')) return <FolderGit2 size={16} className="text-blue-400" />;
     if (event.includes('settings')) return <Settings size={16} className="text-on-surface-variant" />;
     if (event.includes('pr')) return <GitMerge size={16} className="text-primary" />;
     if (event.includes('auth')) return <User size={16} className="text-warning" />;
     return <ShieldCheck size={16} className="text-primary" />;
   };
 
-  const filteredLogs = mockLogs.filter(log => {
+  const filteredLogs = logs.filter(log => {
     const q = searchTerm.toLowerCase();
     const matchesSearch =
-      log.event.toLowerCase().includes(q) ||
-      log.actor.toLowerCase().includes(q) ||
-      log.resource.toLowerCase().includes(q);
+      String(log.event || '').toLowerCase().includes(q) ||
+      String(log.actor || '').toLowerCase().includes(q) ||
+      String(log.resource || '').toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || log.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -104,14 +95,21 @@ export default function AuditLogs() {
         <div>
           <h1 className="text-2xl font-bold text-on-surface flex items-center gap-2">
             <ClipboardList className="text-primary" />
-            Audit Logs
+            Live Audit Logs
           </h1>
           <p className="text-on-surface-variant text-sm mt-1">
-            Immutable ledger of all user actions and system events. Required for SOC2 compliance.
+            Real-time immutable database ledger of user logins, repository changes, secret rotations, and security scans.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={fetchLogs}
+            className="flex items-center gap-2 px-3 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin text-primary' : ''} />
+            Refresh
+          </button>
           <div className="relative flex items-center">
             <Filter size={15} className="absolute left-3 text-on-surface-variant pointer-events-none" />
             <select
@@ -147,7 +145,7 @@ export default function AuditLogs() {
           />
         </div>
         <div className="text-sm font-code-sm text-on-surface-variant bg-surface-variant px-3 py-1.5 rounded-lg border border-outline-variant/30">
-          Showing: {filteredLogs.length} / {mockLogs.length}
+          Showing: {filteredLogs.length} / {logs.length}
         </div>
       </div>
 
@@ -160,12 +158,16 @@ export default function AuditLogs() {
                 <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Event</th>
                 <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Actor</th>
                 <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Resource</th>
-                <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">IP Address</th>
+                <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Source</th>
                 <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {filteredLogs.map((log) => (
+              {loading && logs.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-on-surface-variant">Loading live audit trail...</td>
+                </tr>
+              ) : filteredLogs.map((log) => (
                 <tr key={log.id} className="hover:bg-surface-variant/30 transition-colors group">
                   <td className="px-6 py-4">
                     <span className="font-code-sm text-sm text-on-surface-variant group-hover:text-on-surface transition-colors">
@@ -188,7 +190,7 @@ export default function AuditLogs() {
                       <span className="text-sm font-medium text-on-surface">{log.actor}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-sm text-on-surface-variant truncate max-w-[200px]" title={log.resource}>
+                  <td className="px-6 py-4 text-sm text-on-surface-variant truncate max-w-[240px]" title={log.resource}>
                     {log.resource}
                   </td>
                   <td className="px-6 py-4">
@@ -210,10 +212,12 @@ export default function AuditLogs() {
                   </td>
                 </tr>
               ))}
-              {filteredLogs.length === 0 && (
+              {!loading && filteredLogs.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center text-on-surface-variant">
-                    No logs found matching "{searchTerm}"
+                    {logs.length === 0
+                      ? 'No audit events recorded yet. Log in, connect a repo, or run a scan to populate live logs.'
+                      : `No logs found matching "${searchTerm}"`}
                   </td>
                 </tr>
               )}

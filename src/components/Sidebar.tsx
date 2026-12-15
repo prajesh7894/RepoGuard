@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   FolderGit2,
@@ -14,7 +15,6 @@ import {
   HelpCircle,
   ShieldCheck,
   Shield,
-  Zap,
   X,
   ClipboardList
 } from 'lucide-react';
@@ -28,6 +28,28 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ currentView, setView, isOpen, onClose }: SidebarProps) {
+  const [engineStatus, setEngineStatus] = useState<'checking' | 'online' | 'waking'>('checking');
+
+  useEffect(() => {
+    let active = true;
+    const checkHealth = async () => {
+      try {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 4500);
+        const res = await fetch('/api/health', { signal: controller.signal });
+        clearTimeout(tid);
+        if (active) setEngineStatus(res.ok ? 'online' : 'waking');
+      } catch {
+        if (active) setEngineStatus('waking');
+      }
+    };
+    checkHealth();
+    const interval = setInterval(checkHealth, 45000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
   return (
     <>
       {/* Mobile overlay */}
@@ -248,6 +270,17 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
           <HelpCircle size={20} />
           <span className="text-sm text-left">Help</span>
         </button>
+        <div className="mt-2 px-3 py-2 rounded-lg bg-surface-container-lowest/70 border border-outline-variant/20 flex items-center justify-between text-xs">
+          <span className="text-on-surface-variant font-medium">Scanner Engine</span>
+          <span className={`flex items-center gap-1.5 font-semibold ${
+            engineStatus === 'online' ? 'text-emerald-400' : engineStatus === 'waking' ? 'text-amber-400' : 'text-on-surface-variant'
+          }`}>
+            <span className={`w-2 h-2 rounded-full ${
+              engineStatus === 'online' ? 'bg-emerald-400' : engineStatus === 'waking' ? 'bg-amber-400 animate-pulse' : 'bg-outline animate-pulse'
+            }`}></span>
+            {engineStatus === 'online' ? 'Online' : engineStatus === 'waking' ? 'Waking...' : 'Checking'}
+          </span>
+        </div>
       </div>
     </aside>
     </>

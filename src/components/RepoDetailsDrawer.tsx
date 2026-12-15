@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, ShieldAlert, Code, ExternalLink, GitBranch, Download, Loader2, Sparkles, CheckCircle2, GitPullRequest } from 'lucide-react';
+import { X, ShieldAlert, Code, ExternalLink, GitBranch, Download, Loader2, Sparkles, CheckCircle2, GitPullRequest, Search, Bot, Copy, Check } from 'lucide-react';
 import PdfReportTemplate from './PdfReportTemplate';
+import { AIChatPanel } from './AIChatPanel';
 import { useAuth } from '../contexts/AuthContext';
 
 function getScoreStrokeClass(scoreColor?: string, score?: number) {
@@ -31,6 +32,11 @@ export default function RepoDetailsDrawer({
   const [jiraLoading, setJiraLoading] = useState<Record<number, boolean>>({});
   const [jiraSuccess, setJiraSuccess] = useState<Record<number, string>>({});
   const [showIgnored, setShowIgnored] = useState(false);
+  const [findingSearch, setFindingSearch] = useState('');
+  const [severityFilter, setSeverityFilter] = useState<'all' | 'CRITICAL' | 'HIGH' | 'SECRET'>('all');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatFinding, setChatFinding] = useState<any>(null);
+  const [copiedFixIdx, setCopiedFixIdx] = useState<number | null>(null);
   const { token } = useAuth();
 
   const [localFindings, setLocalFindings] = useState<any[]>([]);
@@ -205,7 +211,20 @@ export default function RepoDetailsDrawer({
     }
   };
 
-  const visibleFindings = localFindings.filter(f => !f.isIgnored || showIgnored);
+  const visibleFindings = localFindings.filter((f) => {
+    if (f.isIgnored && !showIgnored) return false;
+    const q = findingSearch.trim().toLowerCase();
+    const matchesSearch = !q ||
+      String(f.file || '').toLowerCase().includes(q) ||
+      String(f.type || '').toLowerCase().includes(q) ||
+      String(f.match || '').toLowerCase().includes(q);
+    const sev = String(f.severity || '').toUpperCase();
+    const isSec = String(f.type || '').toLowerCase().includes('secret');
+    const matchesFilter =
+      severityFilter === 'all' ||
+      (severityFilter === 'SECRET' ? isSec : sev === severityFilter);
+    return matchesSearch && matchesFilter;
+  });
 
   return (
     <>
@@ -292,10 +311,38 @@ export default function RepoDetailsDrawer({
               </button>
             </h3>
 
+            <div className="flex flex-wrap gap-2 mb-4">
+              <div className="relative flex-1 min-w-[160px]">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" />
+                <input
+                  type="text"
+                  value={findingSearch}
+                  onChange={(e) => setFindingSearch(e.target.value)}
+                  placeholder="Filter by file or vulnerability..."
+                  className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg pl-8 pr-3 py-1.5 text-xs text-on-surface focus:outline-none focus:border-primary"
+                />
+              </div>
+              <div className="flex gap-1">
+                {(['all', 'CRITICAL', 'HIGH', 'SECRET'] as const).map(f => (
+                  <button
+                    key={f}
+                    onClick={() => setSeverityFilter(f)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase cursor-pointer transition-colors ${
+                      severityFilter === f
+                        ? 'bg-primary-container text-white'
+                        : 'bg-surface-container-lowest text-on-surface-variant border border-outline-variant/30 hover:text-on-surface'
+                    }`}
+                  >
+                    {f === 'all' ? 'All' : f}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-4">
               {visibleFindings.length > 0 ? (
                 localFindings.map((finding: any, idx: number) => {
-                  if (finding.isIgnored && !showIgnored) return null;
+                  if (!visibleFindings.includes(finding)) return null;
 
                   const sev = String(finding.severity || 'HIGH').toUpperCase();
                   const isSecret = String(finding.type || '').toLowerCase().includes('secret');
@@ -346,6 +393,21 @@ export default function RepoDetailsDrawer({
                                   className="flex items-center gap-2 text-sm bg-primary/10 text-primary hover:bg-primary/20 px-3.5 py-2 rounded-lg transition-colors font-medium border border-primary/20 cursor-pointer"
                                 >
                                   <Sparkles size={16} /> Analyze with Gemini AI
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setChatFinding({
+                                      file: finding.file || 'unknown',
+                                      line: finding.line || 1,
+                                      type: finding.type || 'Vulnerability',
+                                      match: finding.snippet || finding.match || '',
+                                      repoUrl: repo.url
+                                    });
+                                    setChatOpen(true);
+                                  }}
+                                  className="flex items-center gap-2 text-sm bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 px-3.5 py-2 rounded-lg transition-colors font-medium border border-emerald-500/30 cursor-pointer"
+                                >
+                                  <Bot size={16} /> Ask AI Architect
                                 </button>
                                 {prSuccess[idx] ? (
                                   <a href={prSuccess[idx]} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm bg-surface-variant text-on-surface px-3.5 py-2 rounded-lg font-medium hover:opacity-90">
@@ -425,7 +487,19 @@ export default function RepoDetailsDrawer({
 
                                   {aiReviews[idx].fixedCode && (
                                     <div className="mt-4">
-                                      <h5 className="text-xs text-outline uppercase font-bold tracking-wider mb-2">Suggested Fix</h5>
+                                      <div className="flex items-center justify-between mb-2">
+                                        <h5 className="text-xs text-outline uppercase font-bold tracking-wider">Suggested Fix</h5>
+                                        <button
+                                          onClick={() => {
+                                            navigator.clipboard.writeText(aiReviews[idx].fixedCode);
+                                            setCopiedFixIdx(idx);
+                                            setTimeout(() => setCopiedFixIdx(null), 1500);
+                                          }}
+                                          className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                                        >
+                                          {copiedFixIdx === idx ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy Fix</>}
+                                        </button>
+                                      </div>
                                       <div className="rounded-md border border-outline-variant/30 bg-[#0d1117] overflow-x-auto p-3">
                                         <pre className="text-[13px] text-green-400 font-code-sm m-0">
                                           {aiReviews[idx].fixedCode}
@@ -473,6 +547,12 @@ export default function RepoDetailsDrawer({
           </div>
         </div>
       </div>
+
+      <AIChatPanel
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        finding={chatFinding}
+      />
     </>
   );
 }

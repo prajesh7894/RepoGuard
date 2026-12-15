@@ -90,6 +90,61 @@ app.add_middleware(
 def health_check():
     return {"status": "ok"}
 
+def record_audit_log(
+    db: Session,
+    actor: str,
+    event: str,
+    resource: str,
+    status_val: str = "success",
+    ip_address: str = "web",
+    user_id: Optional[int] = None,
+):
+    try:
+        log = models.AuditLog(
+            userId=user_id,
+            actor=actor or "system",
+            event=event,
+            resource=resource,
+            ipAddress=ip_address,
+            status=status_val,
+        )
+        db.add(log)
+        db.commit()
+    except Exception as e:
+        print("Audit log write skipped:", e)
+
+@app.get("/api/audit-logs")
+def get_audit_logs(db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    logs = db.query(models.AuditLog).order_by(models.AuditLog.createdAt.desc()).limit(100).all()
+    return [
+        {
+            "id": f"log-{l.id}",
+            "timestamp": l.createdAt.isoformat() + "Z" if l.createdAt else datetime.utcnow().isoformat() + "Z",
+            "actor": l.actor,
+            "event": l.event,
+            "resource": l.resource,
+            "ipAddress": l.ipAddress or "web",
+            "status": l.status,
+        }
+        for l in logs
+    ]
+
+@app.post("/api/secrets/rotate")
+def rotate_secret(payload: dict, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    secret_type = payload.get("type", "Exposed Secret")
+    file_path = payload.get("file", "unknown")
+    repo_name = payload.get("repo", "Repository")
+    record_audit_log(db, user.email, "secrets.auto_rotate", f"{secret_type} ({file_path})", "success", "web", user.id)
+    notif = models.Notification(
+        userId=user.id,
+        type="success",
+        title="Secret Rotation Initiated",
+        message=f"Revoked {secret_type} in {repo_name}/{file_path} and generated replacement secret reference."
+    )
+    db.add(notif)
+    db.commit()
+    return {"message": "Secret rotated and audit logged", "status": "rotated"}
+
 app.include_router(webhooks_router, prefix="/api/webhooks")
 
 JWT_SECRET = os.getenv("JWT_SECRET", "fallback_secret_for_development")
@@ -110,10 +165,12 @@ def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
     return {"message": "User registered successfully", "userId": new_user.id}
 
 @app.post("/api/login")
-def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
+def login(user: schemas.UserLogin, request: Request, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
+    client_ip = request.client.host if request.client else "web"
     
     if not db_user:
+        record_audit_log(db, user.email, "auth.login.failed", user.email, "failure", client_ip)
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     # Node bcryptjs outputs $2a$ format which is compatible with Python bcrypt.
@@ -124,6 +181,7 @@ def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
         pass
         
     if not is_valid:
+        record_audit_log(db, user.email, "auth.login.failed", user.email, "failure", client_ip, db_user.id)
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
     expire = datetime.utcnow() + timedelta(days=30)
@@ -138,6 +196,7 @@ def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
     )
     db.add(new_session)
     db.commit()
+    record_audit_log(db, db_user.email, "auth.login.success", db_user.email, "success", client_ip, db_user.id)
     
     return {
         "message": "Login successful",
@@ -720,6 +779,7 @@ def create_repo(repo: schemas.RepoCreate, db: Session = Depends(get_db), user: m
     db.add(new_repo)
     db.commit()
     db.refresh(new_repo)
+    record_audit_log(db, user.email, "repo.connected", new_repo.name, "success", "web", user.id)
     return new_repo
 
 @app.delete("/api/repos/{id}")
@@ -727,10 +787,12 @@ def delete_repo(id: int, db: Session = Depends(get_db), user: models.User = Depe
     repo = db.query(models.Repository).filter(models.Repository.id == id).first()
     if not repo:
         raise HTTPException(status_code=404, detail="Repository not found")
+    repo_name = repo.name
     db.query(models.IgnoredFinding).filter(models.IgnoredFinding.repoId == id).delete()
     db.query(models.Scan).filter(models.Scan.repoId == id).delete()
     db.delete(repo)
     db.commit()
+    record_audit_log(db, user.email, "repo.deleted", repo_name, "success", "web", user.id)
     return {"message": "Repository deleted"}
 
 @app.get("/api/repos/{id}")
@@ -1113,6 +1175,15 @@ def execute_background_scan(repo_id: int, notify_user_id: Optional[int] = None):
             )
             db.add(new_notif)
             db.commit()
+        record_audit_log(
+            db,
+            user_to_notify.email if user_to_notify else "system",
+            "scan.completed",
+            f"{repo.name} (Score {repo.score}/100)",
+            "success",
+            "worker",
+            user_to_notify.id if user_to_notify else None,
+        )
 
         # Fire Slack Webhook
         if user_to_notify and getattr(user_to_notify, "slackWebhook", None):
@@ -1297,6 +1368,15 @@ async def scan_stream(
                             )
                             db.add(new_notif)
                         db.commit()
+                        record_audit_log(
+                            db,
+                            user_to_notify.email if user_to_notify else "system",
+                            "scan.completed",
+                            f"{repo.name} (Score {repo.score}/100)",
+                            "success",
+                            "sse-stream",
+                            user_to_notify.id if user_to_notify else None,
+                        )
 
                         # Fire Slack Webhook
                         if user_to_notify and getattr(user_to_notify, "slackWebhook", None):

@@ -7,6 +7,34 @@ function showToast(title: string, message: string, type: 'success' | 'error' | '
   window.dispatchEvent(new CustomEvent('add_toast', { detail: { title, message, type } }));
 }
 
+function parsePackageDetails(f: any) {
+  if (f.package && f.version) {
+    return {
+      pkg: f.package,
+      ver: f.version,
+      fixedIn: f.fixedIn || 'Latest stable',
+      cve: f.cveId || f.type || 'CVE'
+    };
+  }
+  const matchStr = String(f.match || '');
+  // Handle JSON style: `"lodash": "^4.17.15"`
+  const jsonMatch = matchStr.match(/"([^"]+)"\s*:\s*"([^"]+)"/);
+  if (jsonMatch) {
+    return { pkg: jsonMatch[1], ver: jsonMatch[2], fixedIn: f.fixedIn || 'Upgrade recommended', cve: f.type || 'SCA' };
+  }
+  // Handle requirements style: `requests==2.25.1`
+  const reqMatch = matchStr.match(/^([a-zA-Z0-9._-]+)\s*[=><~]+\s*([0-9a-zA-Z._-]+)/);
+  if (reqMatch) {
+    return { pkg: reqMatch[1], ver: reqMatch[2], fixedIn: f.fixedIn || 'Upgrade recommended', cve: f.type || 'SCA' };
+  }
+  return {
+    pkg: matchStr ? (matchStr.length > 28 ? matchStr.substring(0, 28) + '...' : matchStr) : (f.type || 'Unknown'),
+    ver: 'detected',
+    fixedIn: f.fixedIn || 'Upgrade recommended',
+    cve: f.type || 'Vulnerability'
+  };
+}
+
 export default function DependencyScanner() {
   const { token } = useAuth();
   const [dependencies, setDependencies] = useState<any[]>([]);
@@ -66,17 +94,18 @@ export default function DependencyScanner() {
                 });
 
                 depFindings.forEach((f: any, i: number) => {
+                  const parsed = parsePackageDetails(f);
                   allDeps.push({
                     id: `DEP-${scan.id}-${i}`,
-                    package: f.match ? (f.match.length > 28 ? f.match.substring(0, 28) + '...' : f.match) : (f.type || 'Unknown'),
-                    version: 'detected',
+                    package: parsed.pkg,
+                    version: parsed.ver,
                     repo: scan.repository?.name || 'Unknown',
                     repoUrl: scan.repository?.url || '',
                     finding: f,
-                    cve: f.type || 'Vulnerability',
+                    cve: parsed.cve,
                     severity: String(f.severity || 'HIGH').toLowerCase(),
                     status: 'vulnerable',
-                    fixedIn: 'Upgrade / Patch recommended',
+                    fixedIn: parsed.fixedIn,
                     date: new Date(scan.createdAt).toLocaleDateString()
                   });
                 });
@@ -115,7 +144,7 @@ export default function DependencyScanner() {
             <Network className="text-secondary" size={32} />
             Dependency Scanner (SCA)
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Manage known vulnerabilities (CVEs) in open-source libraries and packages.</p>
+          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Real-time OSV vulnerability matching across npm and PyPI dependency trees.</p>
         </div>
         <div className="flex items-center gap-1 bg-surface-container-highest p-1 rounded-lg border border-outline-variant/30">
           <button
@@ -212,8 +241,8 @@ export default function DependencyScanner() {
             <table className="w-full text-left border-collapse min-w-[900px]">
               <thead>
                 <tr className="border-b border-outline-variant/30 bg-surface-container-highest/20 text-xs uppercase font-label-caps tracking-wider text-on-surface-variant">
-                  <th className="p-4 font-medium">Vulnerability</th>
-                  <th className="p-4 font-medium">Repository</th>
+                  <th className="p-4 font-medium">Package & Version</th>
+                  <th className="p-4 font-medium">Repository & CVE</th>
                   <th className="p-4 font-medium">Severity</th>
                   <th className="p-4 font-medium">Status</th>
                   <th className="p-4 font-medium text-right">Action</th>
@@ -235,7 +264,7 @@ export default function DependencyScanner() {
                     <td className="p-4">
                       <div className="font-medium text-on-surface mb-1">{dep.package}</div>
                       <div className="text-xs text-on-surface-variant">
-                        Status: <span className="font-code-sm">{dep.version}</span> • <span className="font-code-sm text-success">{dep.fixedIn}</span>
+                        Current: <span className="font-code-sm text-amber-300">{dep.version}</span> • Fixed: <span className="font-code-sm text-success">{dep.fixedIn}</span>
                       </div>
                     </td>
                     <td className="p-4">

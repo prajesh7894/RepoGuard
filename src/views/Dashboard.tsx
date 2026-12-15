@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Shield, Radar, AlertTriangle, Puzzle, MoreVertical, FolderCode, TrendingUp, RefreshCw, ScanSearch } from 'lucide-react';
+import { Shield, Radar, AlertTriangle, Puzzle, MoreVertical, FolderCode, TrendingUp, RefreshCw, ScanSearch, Rocket } from 'lucide-react';
 import Tooltip from '../components/Tooltip';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 import { useAuth } from '../contexts/AuthContext';
@@ -45,6 +45,7 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
   const [days, setDays] = useState(7);
   const [isLoading, setIsLoading] = useState(() => !localStorage.getItem('rg_cached_repos'));
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [quickUrl, setQuickUrl] = useState('');
 
   const { user, token } = useAuth();
   const userName = user?.name ? user.name.split(' ')[0] : (user?.email?.split('@')[0] || 'User');
@@ -140,7 +141,7 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
 
   return (
     <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col">
-      <div className="flex flex-wrap gap-4 justify-between items-start sm:items-end mb-8 mt-2">
+      <div className="flex flex-wrap gap-4 justify-between items-start sm:items-end mb-6 mt-2">
         <div>
           <h2 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg mb-2 font-bold gradient-text pb-1">
             {getGreeting()}, {userName}.
@@ -168,6 +169,35 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
           </button>
         </div>
       </div>
+
+      {/* Interactive 1-Click Quick Scan Bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const target = quickUrl.trim() || 'https://github.com/OWASP/NodeGoat.git';
+          try { sessionStorage.setItem('rg_quick_scan_url', target); } catch {}
+          setView?.('new_scan');
+        }}
+        className="glass-panel rounded-xl p-3.5 mb-8 flex flex-wrap items-center gap-3 border border-outline-variant/30"
+      >
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary px-2">
+          <Rocket size={15} /> Quick Scan
+        </div>
+        <input
+          type="text"
+          value={quickUrl}
+          onChange={(e) => setQuickUrl(e.target.value)}
+          placeholder="Paste any public GitHub URL (or leave empty to scan OWASP/NodeGoat demo)..."
+          className="flex-1 min-w-[220px] bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-sm font-code-sm text-on-surface focus:outline-none focus:border-primary"
+        />
+        <button
+          type="submit"
+          className="px-4 py-2 bg-primary-container hover:bg-primary-container/90 text-white rounded-lg text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors"
+        >
+          <ScanSearch size={16} />
+          Launch Scan
+        </button>
+      </form>
 
       {repos.length === 0 ? (
         <div className="w-full glass-card rounded-2xl p-12 flex flex-col items-center justify-center text-center mt-4 border border-dashed border-outline-variant/50 relative overflow-hidden">

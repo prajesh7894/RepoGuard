@@ -120,3 +120,16 @@ class CustomRule(Base):
     pattern = Column(String)
     severity = Column(String) # CRITICAL, HIGH, WARNING, INFO
     createdAt = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class AuditLog(Base):
+    __tablename__ = "AuditLog"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    userId = Column(Integer, ForeignKey("User.id"), nullable=True)
+    actor = Column(String)
+    event = Column(String, index=True)
+    resource = Column(String)
+    ipAddress = Column(String, default="web")
+    status = Column(String, default="success")
+    createdAt = Column(DateTime, default=datetime.datetime.utcnow)

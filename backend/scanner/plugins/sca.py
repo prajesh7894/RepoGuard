@@ -150,10 +150,23 @@ def sca_scan(repo_path: str):
                     cve_id += f" ({aliases[0]})"
                 summary = vuln.get("summary") or vuln.get("details", "Vulnerable Dependency")[:120]
 
+                # Extract fixed version from OSV affected ranges if present
+                fixed_ver = "Latest stable"
+                for aff in vuln.get("affected", []):
+                    for rng in aff.get("ranges", []):
+                        for ev in rng.get("events", []):
+                            if ev.get("fixed"):
+                                fixed_ver = f">= {ev['fixed']}"
+                                break
+
                 findings.append({
                     'file': pkg_info['file'],
                     'line': pkg_info['line'],
                     'match': pkg_info['match'],
+                    'package': pkg_info['name'],
+                    'version': pkg_info['version'],
+                    'fixedIn': fixed_ver,
+                    'cveId': cve_id,
                     'type': f'SCA Vulnerability: {cve_id} - {summary}',
                     'severity': 'HIGH'
                 })

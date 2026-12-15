@@ -13,24 +13,44 @@ export default function SecretScanner() {
   const [rotatingId, setRotatingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'rotated' | 'ignored'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | 'secrets'>('all');
 
   const toggleVisibility = (id: string) => {
     setVisibleSecrets(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleAutoRotate = (id: string) => {
-    setRotatingId(id);
-    setTimeout(() => {
-      setRotatingId(null);
-      setSecrets(prev => prev.map(s => (s.id === id ? { ...s, status: 'rotated' } : s)));
+  const handleAutoRotate = async (secret: any) => {
+    setRotatingId(secret.id);
+    try {
+      const res = await fetch('/api/secrets/rotate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ type: secret.type, file: secret.file, repo: secret.repo })
+      });
+      if (!res.ok) throw new Error('Rotation failed');
+      setSecrets(prev => prev.map(s => (s.id === secret.id ? { ...s, status: 'rotated' } : s)));
+      window.dispatchEvent(new CustomEvent('scan_update', { detail: { type: 'SECRET_ROTATED' } }));
       window.dispatchEvent(new CustomEvent('add_toast', {
         detail: {
-          title: 'Secret Auto-Rotated',
-          message: 'The compromised key was revoked and a Pull Request with the replacement placeholder was created.',
+          title: 'Secret Auto-Rotated & Logged',
+          message: `Revoked ${secret.type} in ${secret.file} and recorded event in Audit Logs.`,
           type: 'success'
         }
       }));
-    }, 1500);
+    } catch {
+      window.dispatchEvent(new CustomEvent('add_toast', {
+        detail: {
+          title: 'Rotation Failed',
+          message: 'Could not reach backend rotation service.',
+          type: 'error'
+        }
+      }));
+    } finally {
+      setRotatingId(null);
+    }
   };
 
   const handleIgnoreSecret = (id: string) => {
@@ -57,11 +77,14 @@ export default function SecretScanner() {
                 });
 
                 secretFindings.forEach((f: any, i: number) => {
+                  const tLower = String(f.type || '').toLowerCase();
+                  const isPureSecret = tLower.includes('secret') || tLower.includes('entropy') || tLower.includes('key') || tLower.includes('password') || tLower.includes('token');
                   allSecrets.push({
                     id: `SEC-${scan.id}-${i}`,
                     repo: scan.repository?.name || 'Unknown',
                     repoUrl: scan.repository?.url || '',
                     type: f.type || 'Exposed Secret',
+                    isPureSecret,
                     file: f.file || 'unknown',
                     line: f.line || 1,
                     severity: String(f.severity || 'HIGH').toLowerCase(),
@@ -95,18 +118,33 @@ export default function SecretScanner() {
       s.file.toLowerCase().includes(q) ||
       s.id.toLowerCase().includes(q);
     const matchesStatus = statusFilter === 'all' || s.status === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesCategory = categoryFilter === 'all' || s.isPureSecret;
+    return matchesSearch && matchesStatus && matchesCategory;
   });
 
   return (
     <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-8 mt-2">
+      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
         <div>
           <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
             <Key className="text-primary" size={32} />
             Secret Scanner
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Review and manage hardcoded secrets and risky patterns detected across your organization.</p>
+          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Detect hardcoded credentials, high-entropy tokens, and SAST flaws across commits.</p>
+        </div>
+        <div className="flex items-center gap-1 bg-surface-container-highest p-1 rounded-lg border border-outline-variant/30">
+          <button
+            onClick={() => setCategoryFilter('all')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${categoryFilter === 'all' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
+          >
+            All Code & Secrets
+          </button>
+          <button
+            onClick={() => setCategoryFilter('secrets')}
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${categoryFilter === 'secrets' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
+          >
+            Secrets Only
+          </button>
         </div>
       </div>
 
@@ -131,9 +169,9 @@ export default function SecretScanner() {
           <div className="absolute top-0 right-0 p-4 opacity-10 text-success">
             <CheckCircle2 size={64} />
           </div>
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Resolved / Ignored</span>
+          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Rotated / Mitigated</span>
           <span className="font-display-lg text-4xl font-bold text-success">{resolvedCount}</span>
-          <span className="text-xs text-success mt-2">Mitigated in session</span>
+          <span className="text-xs text-success mt-2">Logged to audit trail</span>
         </div>
       </div>
 
@@ -158,7 +196,7 @@ export default function SecretScanner() {
             >
               <option value="all">Status: All</option>
               <option value="open">Status: Open</option>
-              <option value="rotated">Status: PR Opened</option>
+              <option value="rotated">Status: Rotated</option>
               <option value="ignored">Status: Ignored</option>
             </select>
             <ChevronDown size={14} className="absolute right-3 text-on-surface-variant pointer-events-none" />
@@ -230,7 +268,7 @@ export default function SecretScanner() {
                     )}
                     {secret.status === 'rotated' && (
                       <span className="inline-flex items-center gap-1.5 text-primary font-medium text-xs">
-                        <GitPullRequest size={14} /> PR Opened
+                        <GitPullRequest size={14} /> Rotated
                       </span>
                     )}
                     {secret.status === 'ignored' && (
@@ -252,7 +290,7 @@ export default function SecretScanner() {
                       </button>
                       {secret.status === 'open' && (
                         <button
-                          onClick={() => handleAutoRotate(secret.id)}
+                          onClick={() => handleAutoRotate(secret)}
                           disabled={rotatingId === secret.id}
                           className="px-3 py-1.5 bg-primary-container hover:bg-primary-container/90 text-white text-xs font-medium rounded transition-colors cursor-pointer flex items-center gap-1 shadow-md shadow-primary-container/20 disabled:opacity-70"
                         >

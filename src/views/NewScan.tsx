@@ -12,8 +12,18 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
   const [scanLogs, setScanLogs] = useState<string[]>([]);
+  const [scanResult, setScanResult] = useState<{ findings: any[]; score: number } | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
-  const [repoUrl, setRepoUrl] = useState('');
+  const [repoUrl, setRepoUrl] = useState(() => {
+    try {
+      const quick = sessionStorage.getItem('rg_quick_scan_url');
+      if (quick) {
+        sessionStorage.removeItem('rg_quick_scan_url');
+        return quick;
+      }
+    } catch {}
+    return '';
+  });
   const [urlError, setUrlError] = useState('');
   const { token } = useAuth();
   const [scanModules, setScanModules] = useState({
@@ -56,6 +66,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
     if (!isScanning) return;
 
     setScanLogs([]);
+    setScanResult(null);
     setScanError(null);
     setScanProgress(5);
 
@@ -101,6 +112,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
             } else if (data.type === 'done') {
               finished = true;
               setScanProgress(100);
+              setScanResult({ findings: Array.isArray(data.findings) ? data.findings : [], score: data.score ?? 100 });
               setScanLogs(prev => [...prev, `[${timestamp()}] > Scan finished. Found ${data.findings.length} issues. Score: ${data.score}/100.`]);
               eventSource?.close();
               window.dispatchEvent(new CustomEvent('scan_update', {
@@ -470,7 +482,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                 <div className={`h-full transition-all duration-300 ease-out ${scanError ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${scanProgress}%` }}></div>
               </div>
 
-              <div className="flex-1 code-block rounded-lg p-4 font-code-sm text-sm overflow-y-auto min-h-[300px] max-h-[420px] flex flex-col gap-2 shadow-inner">
+              <div className="flex-1 code-block rounded-lg p-4 font-code-sm text-sm overflow-y-auto min-h-[260px] max-h-[340px] flex flex-col gap-2 shadow-inner">
                 {scanLogs.map((log, i) => (
                   <div key={i} className={
                     log.includes('[FATAL ERROR]') || log.includes('[ERROR]')
@@ -484,6 +496,50 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                 ))}
                 <div ref={logsEndRef} />
               </div>
+
+              {scanResult && (
+                <div className="mt-6 p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <div className="text-xs uppercase font-bold text-on-surface-variant tracking-wider">Live Security Summary</div>
+                      <div className="text-lg font-bold text-on-surface mt-0.5">
+                        Detected {scanResult.findings.length} total findings
+                      </div>
+                    </div>
+                    <div className={`px-4 py-2 rounded-xl border font-bold text-lg ${
+                      scanResult.score >= 80
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                        : scanResult.score >= 50
+                          ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                          : 'bg-red-500/10 border-red-500/30 text-red-400'
+                    }`}>
+                      Score: {scanResult.score}/100
+                    </div>
+                  </div>
+                  {scanResult.findings.length > 0 && (
+                    <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+                      {scanResult.findings.slice(0, 6).map((f, idx) => (
+                        <div key={idx} className="p-2.5 rounded-lg bg-surface-container border border-outline-variant/20 flex items-center justify-between gap-3 text-xs">
+                          <div className="min-w-0">
+                            <span className={`inline-block font-bold px-1.5 py-0.5 rounded mr-2 uppercase ${
+                              String(f.severity).toUpperCase() === 'CRITICAL' ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-300'
+                            }`}>
+                              {f.severity}
+                            </span>
+                            <span className="text-on-surface font-medium">{f.type}</span>
+                            <span className="text-on-surface-variant font-code-sm ml-2">({f.file}:{f.line})</span>
+                          </div>
+                        </div>
+                      ))}
+                      {scanResult.findings.length > 6 && (
+                        <div className="text-xs text-primary text-center pt-1">
+                          +{scanResult.findings.length - 6} more findings available in Report
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {scanProgress >= 100 && (
                 <div className="mt-6 flex flex-wrap justify-end gap-3">
