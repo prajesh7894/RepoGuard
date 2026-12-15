@@ -156,27 +156,27 @@ export default function CommandPalette({ isOpen, onClose, setView, onOpenAiAssis
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-start justify-center pt-[12vh] px-4 bg-background/75 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[110] flex items-start justify-center pt-[8vh] sm:pt-[12vh] px-3 sm:px-4 bg-background/75 backdrop-blur-sm" onClick={onClose}>
       <div
         className="w-full max-w-xl bg-[#0d172a] border border-white/15 rounded-2xl shadow-[0_24px_80px_rgba(0,0,0,0.65)] overflow-hidden animate-view-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
-          <Search size={18} className="text-primary shrink-0" />
+        <div className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-3 sm:py-3.5 border-b border-white/10">
+          <Search className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-primary shrink-0" />
           <input
             autoFocus
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to view, repository, scan preset, or theme..."
-            className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
+            placeholder="Jump to view, repository, scan preset..."
+            className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none"
           />
-          <button onClick={onClose} className="text-on-surface-variant hover:text-on-surface p-1 rounded cursor-pointer">
-            <X size={16} />
+          <button onClick={onClose} className="text-on-surface-variant hover:text-on-surface p-1 rounded cursor-pointer shrink-0">
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="max-h-[360px] overflow-y-auto p-2 space-y-1">
+        <div className="max-h-[60vh] sm:max-h-[360px] overflow-y-auto p-1.5 sm:p-2 space-y-1">
           {filtered.length === 0 ? (
             <div className="p-8 text-center text-sm text-on-surface-variant">
               No commands found for "{query}"

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { Component, ReactNode, useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 
 import { LayoutDashboard, FolderGit2, ScanSearch, Key, Brain } from 'lucide-react';
 import { View } from './types';
@@ -43,6 +43,58 @@ function ViewLoader() {
       <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
     </div>
   );
+}
+
+class ViewErrorBoundary extends Component<{ children: ReactNode; resetKey: string; onRecover: () => void }, { hasError: boolean }> {
+  constructor(props: { children: ReactNode; resetKey: string; onRecover: () => void }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center min-h-[320px]">
+          <div className="glass-panel rounded-2xl p-6 sm:p-8 max-w-md border border-outline-variant/30">
+            <h3 className="text-lg sm:text-xl font-bold text-on-surface mb-2">Unable to load this view</h3>
+            <p className="text-xs sm:text-sm text-on-surface-variant mb-5">
+              A temporary network or rendering hiccup occurred. Retry or return to the dashboard.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => this.setState({ hasError: false })}
+                className="px-4 py-2 rounded-lg bg-primary-container text-white text-xs sm:text-sm font-semibold hover:bg-primary-container/90 cursor-pointer"
+              >
+                Retry View
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  this.props.onRecover();
+                }}
+                className="px-4 py-2 rounded-lg bg-surface-variant text-on-surface text-xs sm:text-sm font-medium hover:bg-surface-container-highest cursor-pointer"
+              >
+                Go to Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 function MainApp() {
@@ -180,6 +232,7 @@ function MainApp() {
         )}
 
         <div key={currentView} className={`w-full min-h-full flex flex-col animate-view-in ${showChrome && user ? 'pb-20 md:pb-0' : ''}`}>
+          <ViewErrorBoundary resetKey={currentView} onRecover={() => handleSetView(user ? 'dashboard' : 'landing')}>
           <Suspense fallback={<ViewLoader />}>
             {currentView === 'landing' && <Landing setView={handleSetView} />}
             {currentView === 'login' && <Login setView={handleSetView} />}
@@ -205,6 +258,7 @@ function MainApp() {
             {currentView === 'pricing' && <Pricing setView={handleSetView} />}
             {currentView === 'docs' && <Docs setView={handleSetView} />}
           </Suspense>
+          </ViewErrorBoundary>
         </div>
       </div>
 

@@ -42,7 +42,7 @@ export default function ReportBuilderModal({ scanId, onClose }: ReportBuilderMod
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 md:p-12">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 md:p-12">
       <div className="absolute inset-0 bg-background/80 backdrop-blur-sm" onClick={onClose}></div>
       
       <motion.div 
@@ -52,17 +52,17 @@ export default function ReportBuilderModal({ scanId, onClose }: ReportBuilderMod
         className="relative w-full max-w-5xl max-h-full bg-surface-container-lowest rounded-2xl shadow-2xl border border-outline-variant/50 overflow-hidden flex flex-col md:flex-row"
       >
         {/* Left Side: Configuration Builder */}
-        <div className="w-full md:w-[400px] flex flex-col border-r border-outline-variant/30 bg-surface-container-highest/20 h-full max-h-[80vh] overflow-y-auto">
-          <div className="p-6 border-b border-outline-variant/30 flex items-center justify-between sticky top-0 bg-surface-container-lowest z-10">
-            <h2 className="text-xl font-bold text-on-surface flex items-center gap-2">
-              <Settings className="text-primary" size={24} /> Report Builder
+        <div className="w-full md:w-[400px] flex flex-col border-r border-outline-variant/30 bg-surface-container-highest/20 h-full max-h-[85vh] md:max-h-[80vh] overflow-y-auto">
+          <div className="p-4 sm:p-6 border-b border-outline-variant/30 flex items-center justify-between sticky top-0 bg-surface-container-lowest z-10">
+            <h2 className="text-lg sm:text-xl font-bold text-on-surface flex items-center gap-2">
+              <Settings className="text-primary w-5 h-5 sm:w-6 sm:h-6 shrink-0" /> Report Builder
             </h2>
-            <button onClick={onClose} className="p-2 rounded-full hover:bg-surface-variant text-on-surface-variant transition-colors md:hidden">
-              <X size={20} />
+            <button onClick={onClose} className="p-1.5 sm:p-2 rounded-full hover:bg-surface-variant text-on-surface-variant transition-colors md:hidden cursor-pointer">
+              <X className="w-5 h-5" />
             </button>
           </div>
           
-          <div className="p-6 flex-1 flex flex-col gap-8">
+          <div className="p-4 sm:p-6 flex-1 flex flex-col gap-5 sm:gap-8">
             {/* Sections Toggle */}
             <div>
               <h3 className="text-sm font-bold text-on-surface-variant uppercase tracking-wider mb-4 flex items-center gap-2">
