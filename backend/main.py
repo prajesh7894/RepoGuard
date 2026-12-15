@@ -1023,6 +1023,9 @@ def export_scan_pdf(scan_id: int, db: Session = Depends(get_db)):
     if not scan:
         raise HTTPException(status_code=404, detail="Scan not found")
         
+    def _pdf_safe(val: object) -> str:
+        return str(val or "").encode("latin-1", "replace").decode("latin-1")
+
     pdf = PDF()
     
     # ---------------- COVER PAGE ----------------
@@ -1038,9 +1041,9 @@ def export_scan_pdf(scan_id: int, db: Session = Depends(get_db)):
     pdf.set_y(120)
     pdf.set_font("helvetica", "B", 14)
     pdf.set_text_color(51, 65, 85)
-    repo_name = scan.repository.name if scan.repository else "Unknown"
-    scan_date = scan.createdAt.strftime("%B %d, %Y - %H:%M:%S UTC") if scan.createdAt else "Unknown"
-    overall_score = scan.repository.score if scan.repository else "N/A"
+    repo_name = _pdf_safe(scan.repository.name if scan.repository else "Unknown")
+    scan_date = _pdf_safe(scan.createdAt.strftime("%B %d, %Y - %H:%M:%S UTC") if scan.createdAt else "Unknown")
+    overall_score = _pdf_safe(scan.repository.score if scan.repository else "N/A")
     
     pdf.cell(0, 8, f"Target Repository: {repo_name}", align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("helvetica", "", 12)
@@ -1105,8 +1108,8 @@ def export_scan_pdf(scan_id: int, db: Session = Depends(get_db)):
         pdf.cell(0, 15, "  No vulnerabilities found! The codebase is secure.", border="LRB", new_x="LMARGIN", new_y="NEXT")
     else:
         for idx, f in enumerate(findings):
-            title = f.get("title", "Unknown Finding")
-            severity = str(f.get("severity", "info")).upper()
+            title = _pdf_safe(f.get("title", "Unknown Finding"))[:90]
+            severity = _pdf_safe(str(f.get("severity", "info")).upper())
             
             # Severity Background Color
             if severity == "CRITICAL":
@@ -1124,10 +1127,12 @@ def export_scan_pdf(scan_id: int, db: Session = Depends(get_db)):
             
             pdf.set_text_color(51, 65, 85)
             pdf.set_font("helvetica", "I", 10)
-            pdf.cell(0, 6, f"  File: {f.get('file', '')} | Line: {f.get('line', '')}", border="LR", new_x="LMARGIN", new_y="NEXT")
+            file_safe = _pdf_safe(f.get("file", ""))[:85]
+            line_safe = _pdf_safe(f.get("line", ""))
+            pdf.cell(0, 6, f"  File: {file_safe} | Line: {line_safe}", border="LR", new_x="LMARGIN", new_y="NEXT")
             
             pdf.set_font("helvetica", "", 10)
-            desc = f.get("description", "").replace("\n", " ")
+            desc = _pdf_safe(f.get("description", "")).replace("\n", " ")
             pdf.multi_cell(0, 6, f"  Description: {desc}", border="LR")
             
             # Close the bottom border of the finding
