@@ -30,6 +30,9 @@ class SlackWebhookUpdate(BaseModel):
 
 class RepoCreate(BaseModel):
     url: str
+    name: Optional[str] = None
+    lang: Optional[str] = "Unknown"
+    visibility: Optional[str] = "Public"
 
 class UserResponse(BaseModel):
     id: int

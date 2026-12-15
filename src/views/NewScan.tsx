@@ -25,7 +25,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
     return '';
   });
   const [urlError, setUrlError] = useState('');
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
   const [scanModules, setScanModules] = useState({
     secret: true,
     dependency: true,
@@ -96,7 +96,14 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
             },
             body: JSON.stringify({ url })
           });
-          if (!res.ok) throw new Error('Failed to register repository');
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            if (res.status === 401) {
+              logout();
+              throw new Error('Session expired on server — please sign in again.');
+            }
+            throw new Error(errData.detail || `Failed to register repository (HTTP ${res.status})`);
+          }
           repo = await res.json();
         }
 

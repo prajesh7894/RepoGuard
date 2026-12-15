@@ -766,11 +766,12 @@ def create_repo(repo: schemas.RepoCreate, db: Session = Depends(get_db), user: m
         if _normalize_repo_url(existing.url) == norm_target:
             return existing
 
-    name = clean_url.rstrip("/").split("/")[-1].replace(".git", "") if "/" in clean_url else "New Repo"
+    name = (getattr(repo, "name", None) or "").strip() or (clean_url.rstrip("/").split("/")[-1].replace(".git", "") if "/" in clean_url else "New Repo")
+    lang = (getattr(repo, "lang", None) or "").strip() or "Unknown"
     new_repo = models.Repository(
         name=name,
         url=clean_url,
-        lang=repo.lang or "Unknown",
+        lang=lang,
         status="Excellent",
         score=100,
         scoreColor="green-400",
