@@ -76,18 +76,18 @@ export default function ScanHistory() {
   const paginatedScans = filteredScans.slice((page - 1) * pageSize, page * pageSize);
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-6 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold">Scan History</h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Review past security audits and export compliance reports.</p>
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold">Scan History</h2>
+          <p className="font-body-lg text-sm sm:text-body-lg text-on-surface-variant mt-1">Review past security audits and export compliance reports.</p>
         </div>
         <a
           href="/api/scans/export/csv"
           download
-          className="flex items-center gap-2 bg-surface-variant text-on-surface px-5 py-2.5 rounded-lg font-body-sm text-body-sm font-medium hover:bg-surface-variant/80 transition-colors border border-outline-variant/30 cursor-pointer"
+          className="flex items-center gap-2 bg-surface-variant text-on-surface px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-xs sm:text-body-sm font-medium hover:bg-surface-variant/80 transition-colors border border-outline-variant/30 cursor-pointer"
         >
-          <Download size={18} />
+          <Download className="w-4 h-4 shrink-0" />
           Export All (CSV)
         </a>
       </div>
@@ -136,7 +136,7 @@ export default function ScanHistory() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[800px] md:min-w-full">
+          <table className="w-full text-left border-collapse md:min-w-full">
             <thead className="hidden md:table-header-group">
               <tr className="border-b border-outline-variant/30 bg-surface-container-highest/20 text-xs uppercase font-label-caps tracking-wider text-on-surface-variant">
                 <th className="p-4 font-medium">Scan ID / Date</th>
@@ -156,10 +156,10 @@ export default function ScanHistory() {
                 </tr>
               ) : paginatedScans.length === 0 ? (
                 <tr className="flex flex-col md:table-row p-4 md:p-0">
-                  <td colSpan={6} className="p-8 md:p-16 text-center">
+                  <td colSpan={6} className="p-6 sm:p-8 md:p-16 text-center">
                     <div className="flex flex-col items-center justify-center">
-                      <div className="w-16 h-16 rounded-full bg-surface-variant/50 flex items-center justify-center mb-4">
-                        <History className="text-on-surface-variant opacity-70" size={28} />
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-surface-variant/50 flex items-center justify-center mb-3 sm:mb-4">
+                        <History className="text-on-surface-variant opacity-70 w-6 h-6 sm:w-7 sm:h-7" />
                       </div>
                       <h4 className="text-lg font-bold text-on-surface mb-2">No matching scans found</h4>
                       <p className="text-sm text-on-surface-variant max-w-sm">

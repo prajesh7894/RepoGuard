@@ -164,51 +164,51 @@ export default function Settings() {
   ];
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
+      <div className="flex items-center justify-between mb-5 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <SettingsIcon className="text-outline" size={32} />
-            Settings
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3">
+            <SettingsIcon className="text-outline w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>Settings</span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Configure workspace integrations, policies, and access controls.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Configure workspace integrations, policies, and access controls.</p>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8">
+      <div className="flex flex-col md:flex-row gap-5 sm:gap-8">
         <div className="w-full md:w-64 shrink-0">
-          <nav className="flex flex-col gap-1">
+          <nav className="grid grid-cols-2 sm:grid-cols-3 md:flex md:flex-col gap-1.5 sm:gap-1">
             {[
               { id: 'general', label: 'General', icon: SettingsIcon },
               { id: 'integrations', label: 'Integrations', icon: Webhook },
               { id: 'policies', label: 'Scan Policies', icon: Shield },
-              { id: 'alerts', label: 'Alerts & Notifications', icon: Bell },
+              { id: 'alerts', label: 'Alerts', icon: Bell },
               { id: 'access', label: 'Access Control', icon: Users },
               { id: 'api', label: 'API Tokens', icon: Key },
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-left group cursor-pointer ${
+                className={`flex items-center gap-2 sm:gap-3 px-2.5 sm:px-4 py-2 sm:py-3 rounded-xl text-xs sm:text-sm font-medium transition-all text-left group cursor-pointer ${
                   activeTab === tab.id
                     ? 'bg-primary/5 text-primary border border-primary/20 shadow-sm'
                     : 'text-on-surface-variant hover:bg-surface-variant/30 hover:text-on-surface border border-transparent'
                 }`}
               >
-                <div className={`p-1.5 rounded-lg transition-colors ${
+                <div className={`p-1 sm:p-1.5 rounded-lg transition-colors shrink-0 ${
                   activeTab === tab.id
                     ? 'bg-primary text-white shadow-[0_0_10px_rgba(37,99,235,0.4)]'
                     : 'bg-surface-variant group-hover:bg-surface-variant-hover text-on-surface-variant'
                 }`}>
-                  <tab.icon size={16} />
+                  <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </div>
-                {tab.label}
+                <span className="truncate">{tab.label}</span>
               </button>
             ))}
           </nav>
         </div>
 
-        <div className="flex-1 glass-panel rounded-xl border border-outline-variant/30 p-6 md:p-8 min-h-[500px]">
+        <div className="flex-1 glass-panel rounded-xl border border-outline-variant/30 p-4 sm:p-6 md:p-8 min-h-[420px] sm:min-h-[500px]">
           {activeTab === 'general' && (
             <div>
               <h3 className="text-xl font-bold text-on-surface mb-6 border-b border-outline-variant/30 pb-4">Appearance & Account</h3>

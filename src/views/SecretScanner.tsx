@@ -123,76 +123,76 @@ export default function SecretScanner() {
   });
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-6 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <Key className="text-primary" size={32} />
-            Secret Scanner
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3">
+            <Key className="text-primary w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>Secret Scanner</span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Detect hardcoded credentials, high-entropy tokens, and SAST flaws across commits.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Detect hardcoded credentials, high-entropy tokens, and SAST flaws across commits.</p>
         </div>
-        <div className="flex items-center gap-1 bg-surface-container-highest p-1 rounded-lg border border-outline-variant/30">
+        <div className="flex items-center gap-1 bg-surface-container-highest p-1 rounded-lg border border-outline-variant/30 w-full sm:w-auto">
           <button
             onClick={() => setCategoryFilter('all')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${categoryFilter === 'all' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
+            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${categoryFilter === 'all' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
           >
             All Code & Secrets
           </button>
           <button
             onClick={() => setCategoryFilter('secrets')}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${categoryFilter === 'secrets' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
+            className={`flex-1 sm:flex-none px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${categoryFilter === 'secrets' ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}`}
           >
             Secrets Only
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="glass-panel p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10">
-            <Key size={64} />
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="glass-panel p-4 sm:p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10">
+            <Key className="w-10 h-10 sm:w-14 sm:h-14" />
           </div>
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Total Findings</span>
-          <span className="font-display-lg text-4xl font-bold text-on-surface">{secrets.length}</span>
-          <span className="text-xs text-warning mt-2 flex items-center gap-1"><AlertTriangle size={12} /> {secrets.filter(s => s.status === 'open').length} open findings</span>
+          <span className="font-label-caps text-[11px] sm:text-xs text-on-surface-variant uppercase tracking-wider mb-1.5 sm:mb-2">Total Findings</span>
+          <span className="font-display-lg text-3xl sm:text-4xl font-bold text-on-surface">{secrets.length}</span>
+          <span className="text-xs text-warning mt-2 flex items-center gap-1"><AlertTriangle className="w-3 h-3 shrink-0" /> {secrets.filter(s => s.status === 'open').length} open findings</span>
         </div>
-        <div className="glass-panel p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10 text-critical">
-            <ShieldAlert size={64} />
+        <div className="glass-panel p-4 sm:p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 text-critical">
+            <ShieldAlert className="w-10 h-10 sm:w-14 sm:h-14" />
           </div>
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Critical Severity</span>
-          <span className="font-display-lg text-4xl font-bold text-critical">{criticalCount}</span>
+          <span className="font-label-caps text-[11px] sm:text-xs text-on-surface-variant uppercase tracking-wider mb-1.5 sm:mb-2">Critical Severity</span>
+          <span className="font-display-lg text-3xl sm:text-4xl font-bold text-critical">{criticalCount}</span>
           <span className="text-xs text-on-surface-variant mt-2">Requires immediate rotation</span>
         </div>
-        <div className="glass-panel p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10 text-success">
-            <CheckCircle2 size={64} />
+        <div className="glass-panel p-4 sm:p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 text-success">
+            <CheckCircle2 className="w-10 h-10 sm:w-14 sm:h-14" />
           </div>
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Rotated / Mitigated</span>
-          <span className="font-display-lg text-4xl font-bold text-success">{resolvedCount}</span>
+          <span className="font-label-caps text-[11px] sm:text-xs text-on-surface-variant uppercase tracking-wider mb-1.5 sm:mb-2">Rotated / Mitigated</span>
+          <span className="font-display-lg text-3xl sm:text-4xl font-bold text-success">{resolvedCount}</span>
           <span className="text-xs text-success mt-2">Logged to audit trail</span>
         </div>
       </div>
 
       <div className="glass-panel rounded-xl flex flex-col overflow-hidden shadow-lg border border-outline-variant/30 flex-1">
-        <div className="p-4 border-b border-outline-variant/30 flex flex-wrap gap-4 items-center justify-between bg-surface-container-lowest/30">
-          <div className="relative flex-1 w-full md:min-w-[250px] max-w-md">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" size={18} />
+        <div className="p-3 sm:p-4 border-b border-outline-variant/30 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 sm:items-center justify-between bg-surface-container-lowest/30">
+          <div className="relative w-full sm:flex-1 sm:min-w-[240px] max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline w-4 h-4" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by repository, secret type, or file..."
-              className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-on-surface"
+              className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg pl-9 sm:pl-10 pr-4 py-2 text-xs sm:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-on-surface"
             />
           </div>
-          <div className="relative flex items-center">
-            <Filter size={15} className="absolute left-3 text-on-surface-variant pointer-events-none" />
+          <div className="relative flex items-center w-full sm:w-auto">
+            <Filter className="w-3.5 h-3.5 absolute left-3 text-on-surface-variant pointer-events-none" />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="appearance-none pl-9 pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
+              className="w-full sm:w-auto appearance-none pl-9 pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-xs sm:text-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
             >
               <option value="all">Status: All</option>
               <option value="open">Status: Open</option>

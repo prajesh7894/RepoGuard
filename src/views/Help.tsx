@@ -28,50 +28,50 @@ export default function Help({ setView }: { setView?: (view: View) => void }) {
   };
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-10 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-5xl mx-auto">
+      <div className="flex items-center justify-between mb-6 sm:mb-10 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <HelpCircle className="text-primary" size={32} />
-            Help & Support
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3">
+            <HelpCircle className="text-primary w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>Help & Support</span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Find answers, read documentation, and get in touch with our security experts.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Find answers, read documentation, and get in touch with our security experts.</p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-10">
         <button
           onClick={() => setView?.('docs')}
-          className="text-left glass-panel p-8 rounded-xl border border-outline-variant/30 hover:border-primary/50 transition-colors group cursor-pointer flex flex-col"
+          className="text-left glass-panel p-5 sm:p-8 rounded-xl border border-outline-variant/30 hover:border-primary/50 transition-colors group cursor-pointer flex flex-col"
         >
-          <div className="w-14 h-14 rounded-lg bg-primary-container/20 text-primary flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
-            <Book size={28} />
+          <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-lg bg-primary-container/20 text-primary flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-105 transition-transform">
+            <Book className="w-5 h-5 sm:w-7 sm:h-7" />
           </div>
-          <h3 className="text-xl font-bold text-on-surface mb-2">Documentation</h3>
-          <p className="text-on-surface-variant mb-6 flex-1">Read guides on configuring RepoGuard, setting up CI/CD webhooks, and custom regex rules.</p>
-          <div className="flex items-center gap-2 text-primary font-medium text-sm">
-            Read Docs <ExternalLink size={16} />
+          <h3 className="text-lg sm:text-xl font-bold text-on-surface mb-1.5 sm:mb-2">Documentation</h3>
+          <p className="text-xs sm:text-sm text-on-surface-variant mb-4 sm:mb-6 flex-1">Read guides on configuring RepoGuard, setting up CI/CD webhooks, and custom regex rules.</p>
+          <div className="flex items-center gap-2 text-primary font-medium text-xs sm:text-sm">
+            Read Docs <ExternalLink className="w-4 h-4 shrink-0" />
           </div>
         </button>
 
         <button
           onClick={() => setTicketOpen(true)}
-          className="text-left glass-panel p-8 rounded-xl border border-outline-variant/30 hover:border-secondary/50 transition-colors group cursor-pointer flex flex-col"
+          className="text-left glass-panel p-5 sm:p-8 rounded-xl border border-outline-variant/30 hover:border-secondary/50 transition-colors group cursor-pointer flex flex-col"
         >
-          <div className="w-14 h-14 rounded-lg bg-secondary-container/20 text-secondary flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
-            <MessageCircle size={28} />
+          <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-lg bg-secondary-container/20 text-secondary flex items-center justify-center mb-4 sm:mb-6 group-hover:scale-105 transition-transform">
+            <MessageCircle className="w-5 h-5 sm:w-7 sm:h-7" />
           </div>
-          <h3 className="text-xl font-bold text-on-surface mb-2">Contact Support</h3>
-          <p className="text-on-surface-variant mb-6 flex-1">Need help with a specific vulnerability or integration? Open a support ticket directly.</p>
-          <div className="flex items-center gap-2 text-secondary font-medium text-sm">
-            Open Ticket <ExternalLink size={16} />
+          <h3 className="text-lg sm:text-xl font-bold text-on-surface mb-1.5 sm:mb-2">Contact Support</h3>
+          <p className="text-xs sm:text-sm text-on-surface-variant mb-4 sm:mb-6 flex-1">Need help with a specific vulnerability or integration? Open a support ticket directly.</p>
+          <div className="flex items-center gap-2 text-secondary font-medium text-xs sm:text-sm">
+            Open Ticket <ExternalLink className="w-4 h-4 shrink-0" />
           </div>
         </button>
       </div>
 
-      <div className="glass-panel p-8 rounded-xl border border-outline-variant/30">
-        <h3 className="text-xl font-bold text-on-surface mb-6 flex items-center gap-2">
-          <FileText size={24} className="text-outline" />
+      <div className="glass-panel p-5 sm:p-8 rounded-xl border border-outline-variant/30">
+        <h3 className="text-lg sm:text-xl font-bold text-on-surface mb-4 sm:mb-6 flex items-center gap-2">
+          <FileText className="w-5 h-5 sm:w-6 sm:h-6 text-outline shrink-0" />
           Frequently Asked Questions
         </h3>
         <div className="space-y-6">

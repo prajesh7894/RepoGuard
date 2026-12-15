@@ -164,16 +164,16 @@ export default function DependencyGraph({ dependencies, onFixPR }: DependencyGra
 
   if (dependencies.length === 0) {
     return (
-      <div className="glass-panel rounded-xl border border-outline-variant/30 flex-1 flex flex-col items-center justify-center min-h-[420px] p-8 text-center">
-        <GitMerge size={40} className="text-on-surface-variant opacity-40 mb-3" />
-        <h3 className="text-lg font-semibold text-on-surface mb-1">No Dependency Graph Nodes</h3>
-        <p className="text-sm text-on-surface-variant">Run a repository scan to visualize dependency vulnerability trees.</p>
+      <div className="glass-panel rounded-xl border border-outline-variant/30 flex-1 flex flex-col items-center justify-center min-h-[300px] sm:min-h-[420px] p-6 sm:p-8 text-center">
+        <GitMerge className="w-8 h-8 sm:w-10 sm:h-10 text-on-surface-variant opacity-40 mb-3" />
+        <h3 className="text-base sm:text-lg font-semibold text-on-surface mb-1">No Dependency Graph Nodes</h3>
+        <p className="text-xs sm:text-sm text-on-surface-variant">Run a repository scan to visualize dependency vulnerability trees.</p>
       </div>
     );
   }
 
   return (
-    <div className="glass-panel rounded-xl border border-outline-variant/30 flex-1 flex overflow-hidden min-h-[600px] relative bg-[#060a14]">
+    <div className="glass-panel rounded-xl border border-outline-variant/30 flex-1 flex overflow-hidden min-h-[400px] sm:min-h-[600px] relative bg-[#060a14]">
       <div className="absolute inset-0 w-full h-full">
         <ReactFlow
           nodes={nodes}
@@ -199,17 +199,17 @@ export default function DependencyGraph({ dependencies, onFixPR }: DependencyGra
       </div>
 
       {selectedNodeData && (
-        <div className="absolute right-0 top-0 bottom-0 w-[400px] max-w-[100vw] bg-surface-container/95 backdrop-blur-md border-l border-outline-variant/30 p-0 z-40 shadow-2xl flex flex-col animate-view-in">
-          <div className="p-6 border-b border-outline-variant/30 bg-surface-container-lowest/50 flex justify-between items-center">
-            <h3 className="text-lg font-bold text-on-surface flex items-center gap-2">
-              <Zap className="text-primary" size={20} /> Vulnerability Details
+        <div className="absolute right-0 top-0 bottom-0 w-full sm:w-[400px] max-w-[100vw] bg-surface-container/95 backdrop-blur-md border-l border-outline-variant/30 p-0 z-40 shadow-2xl flex flex-col animate-view-in">
+          <div className="p-4 sm:p-6 border-b border-outline-variant/30 bg-surface-container-lowest/50 flex justify-between items-center">
+            <h3 className="text-base sm:text-lg font-bold text-on-surface flex items-center gap-2">
+              <Zap className="text-primary w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> Vulnerability Details
             </h3>
             <button onClick={() => setSelectedNodeData(null)} className="p-2 rounded-full hover:bg-surface-variant text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer">
-              <X size={18} />
+              <X className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
             </button>
           </div>
 
-          <div className="p-6 flex-1 overflow-y-auto flex flex-col gap-5">
+          <div className="p-4 sm:p-6 flex-1 overflow-y-auto flex flex-col gap-4 sm:gap-5">
             <div className="p-5 bg-surface-container-lowest rounded-xl border border-outline-variant/30 flex items-start justify-between relative overflow-hidden">
               <div className={`absolute top-0 left-0 w-1 h-full ${selectedNodeData.severity === 'critical' ? 'bg-critical' : 'bg-warning'}`}></div>
               <div className="min-w-0 pr-2">

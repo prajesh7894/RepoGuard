@@ -64,16 +64,27 @@ export default function Header({ onOpenAiAssistant, onOpenCommandPalette, setVie
   }, [searchQuery, token]);
 
   return (
-    <div className="sticky top-4 mx-4 md:mx-6 z-40 mb-6">
-      <header className="glass-panel text-primary font-body-sm text-body-sm h-14 rounded-full flex items-center justify-between px-4 md:px-6">
-        <div className="flex items-center gap-4 md:gap-6">
+    <div className="sticky top-2.5 sm:top-4 mx-3 sm:mx-4 md:mx-6 z-40 mb-4 sm:mb-6">
+      <header className="glass-panel text-primary font-body-sm text-body-sm h-12 sm:h-14 rounded-2xl sm:rounded-full flex items-center justify-between px-3 sm:px-4 md:px-6 gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 md:gap-6 min-w-0">
           <button
-            className="md:hidden text-on-surface hover:text-primary transition-colors cursor-pointer"
+            className="md:hidden p-1.5 -ml-1 rounded-lg text-on-surface hover:text-primary hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
             onClick={() => onOpenSidebar && onOpenSidebar()}
             aria-label="Open menu"
           >
-            <Menu size={24} />
+            <Menu className="w-5 h-5" />
           </button>
+
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              aria-label="Search commands and repositories"
+              className="sm:hidden p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          )}
 
           <div className="relative hidden sm:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={16} />
@@ -142,7 +153,7 @@ export default function Header({ onOpenAiAssistant, onOpenCommandPalette, setVie
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 md:gap-4">
+        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-4 shrink-0">
           <nav className="hidden xl:flex gap-6">
             <button onClick={() => setView('product')} className="text-on-surface-variant hover:text-primary transition-all text-sm font-medium cursor-pointer">Product</button>
             <button onClick={() => setView('solutions')} className="text-on-surface-variant hover:text-primary transition-all text-sm font-medium cursor-pointer">Solutions</button>
@@ -150,27 +161,27 @@ export default function Header({ onOpenAiAssistant, onOpenCommandPalette, setVie
             <button onClick={() => setView('docs')} className="text-on-surface-variant hover:text-primary transition-all text-sm font-medium cursor-pointer">Docs</button>
           </nav>
           <div className="h-6 w-px bg-outline-variant/30 hidden xl:block"></div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={() => setView('new_scan')}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 md:px-4 py-1.5 rounded-full font-bold transition-all shadow-[0_0_10px_rgba(16,185,129,0.3)] hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] flex items-center gap-1.5 text-sm cursor-pointer hover:-translate-y-0.5"
+              className="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3.5 py-1.5 rounded-full font-bold transition-all shadow-[0_0_10px_rgba(16,185,129,0.3)] hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer hover:-translate-y-0.5 shrink-0"
               title="Start a new security scan"
             >
-              <ScanSearch size={16} className="text-white shrink-0" />
+              <ScanSearch className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white shrink-0" />
               <span className="font-semibold">Scan</span>
             </button>
-            <button onClick={onOpenAiAssistant} className="bg-primary-container text-white hover:bg-primary-container/90 px-3 md:px-4 py-1.5 rounded-full font-bold transition-all shadow-[0_0_10px_rgba(37,99,235,0.4)] hover:shadow-[0_0_15px_rgba(37,99,235,0.6)] flex items-center gap-2 text-sm cursor-pointer hover:-translate-y-0.5">
-              <Sparkles size={16} className="fill-white shrink-0" />
+            <button onClick={onOpenAiAssistant} aria-label="Open AI Assistant" className="bg-primary-container text-white hover:bg-primary-container/90 px-2.5 sm:px-3.5 py-1.5 rounded-full font-bold transition-all shadow-[0_0_10px_rgba(37,99,235,0.4)] hover:shadow-[0_0_15px_rgba(37,99,235,0.6)] flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm cursor-pointer hover:-translate-y-0.5 shrink-0">
+              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-white shrink-0" />
               <span className="hidden sm:inline">AI Assistant</span>
             </button>
             <NotificationCenter />
-            <button onClick={logout} title="Log out" className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-red-400 hover:bg-surface-variant/50 transition-colors cursor-pointer">
-              <LogOut size={18} />
+            <button onClick={logout} title="Log out" aria-label="Log out" className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-red-400 hover:bg-surface-variant/50 transition-colors cursor-pointer shrink-0">
+              <LogOut className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
             </button>
             <button
               onClick={() => setView('settings')}
               title={user?.email || 'Settings'}
-              className="w-8 h-8 rounded-full bg-gradient-to-tr from-primary to-secondary ml-1 flex items-center justify-center text-background font-bold text-sm cursor-pointer uppercase"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-background font-bold text-xs sm:text-sm cursor-pointer uppercase shrink-0"
             >
               {user?.name ? user.name.charAt(0) : (user?.email ? user.email.charAt(0) : 'U')}
             </button>

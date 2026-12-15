@@ -90,68 +90,68 @@ export default function AuditLogs() {
   };
 
   return (
-    <div className="py-6 px-4 md:px-8 max-w-7xl mx-auto space-y-6 flex-1 flex flex-col h-full w-full">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 max-w-7xl mx-auto space-y-4 sm:space-y-6 flex-1 flex flex-col h-full w-full">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-on-surface flex items-center gap-2">
-            <ClipboardList className="text-primary" />
-            Live Audit Logs
+          <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg font-bold text-on-surface flex items-center gap-2.5 sm:gap-3">
+            <ClipboardList className="text-primary w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
+            <span>Live Audit Logs</span>
           </h1>
-          <p className="text-on-surface-variant text-sm mt-1">
+          <p className="text-on-surface-variant text-xs sm:text-sm mt-1">
             Real-time immutable database ledger of user logins, repository changes, secret rotations, and security scans.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             onClick={fetchLogs}
-            className="flex items-center gap-2 px-3 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-xs sm:text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer"
           >
-            <RefreshCw size={15} className={loading ? 'animate-spin text-primary' : ''} />
+            <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading ? 'animate-spin text-primary' : ''}`} />
             Refresh
           </button>
           <div className="relative flex items-center">
-            <Filter size={15} className="absolute left-3 text-on-surface-variant pointer-events-none" />
+            <Filter className="w-3.5 h-3.5 absolute left-3 text-on-surface-variant pointer-events-none" />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="appearance-none pl-9 pr-8 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer outline-none"
+              className="appearance-none pl-9 pr-8 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-xs sm:text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer outline-none"
             >
               <option value="all">Filter: All</option>
               <option value="success">Filter: Success</option>
               <option value="failure">Filter: Failed</option>
             </select>
-            <ChevronDown size={14} className="absolute right-3 text-on-surface-variant pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-3 text-on-surface-variant pointer-events-none" />
           </div>
           <button
             onClick={handleExportCsv}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-container text-white rounded-lg border border-primary text-sm font-bold shadow-[0_0_15px_rgba(37,99,235,0.3)] hover:shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-all cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-2 bg-primary-container text-white rounded-lg border border-primary text-xs sm:text-sm font-bold shadow-[0_0_15px_rgba(37,99,235,0.3)] hover:shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-all cursor-pointer"
           >
-            <Download size={16} />
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             Export CSV
           </button>
         </div>
       </div>
 
-      <div className="glass-panel p-4 rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-4">
+      <div className="glass-panel p-3 sm:p-4 rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="relative w-full max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant w-4 h-4" />
           <input
             type="text"
             placeholder="Search logs by event, actor, or resource..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-surface-container border border-outline-variant/30 rounded-lg pl-10 pr-4 py-2 text-sm text-on-surface focus:outline-none focus:border-primary/50 transition-colors"
+            className="w-full bg-surface-container border border-outline-variant/30 rounded-lg pl-9 sm:pl-10 pr-4 py-2 text-xs sm:text-sm text-on-surface focus:outline-none focus:border-primary/50 transition-colors"
           />
         </div>
-        <div className="text-sm font-code-sm text-on-surface-variant bg-surface-variant px-3 py-1.5 rounded-lg border border-outline-variant/30">
+        <div className="text-xs sm:text-sm font-code-sm text-on-surface-variant bg-surface-variant px-3 py-1.5 rounded-lg border border-outline-variant/30">
           Showing: {filteredLogs.length} / {logs.length}
         </div>
       </div>
 
       <div className="glass-panel rounded-xl border border-outline-variant/30 overflow-hidden flex-1 flex flex-col">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse min-w-[720px]">
             <thead>
               <tr className="border-b border-outline-variant/30 bg-surface-container/50">
                 <th className="px-6 py-4 text-xs font-semibold text-on-surface-variant uppercase tracking-wider">Timestamp</th>

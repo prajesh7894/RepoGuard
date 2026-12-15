@@ -137,36 +137,36 @@ export default function DependencyScanner() {
   });
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-6 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <Network className="text-secondary" size={32} />
-            Dependency Scanner (SCA)
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3">
+            <Network className="text-secondary w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>Dependency Scanner (SCA)</span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Real-time OSV vulnerability matching across npm and PyPI dependency trees.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Real-time OSV vulnerability matching across npm and PyPI dependency trees.</p>
         </div>
-        <div className="flex items-center gap-1 bg-surface-container-highest p-1 rounded-lg border border-outline-variant/30">
+        <div className="flex items-center gap-1 bg-surface-container-highest p-1 rounded-lg border border-outline-variant/30 w-full sm:w-auto">
           <button
             onClick={() => setViewMode('list')}
-            className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm font-medium transition-colors cursor-pointer ${viewMode === 'list' ? 'bg-surface shadow-sm text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
+            className={`flex-1 sm:flex-none justify-center px-3 py-1.5 rounded-md flex items-center gap-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${viewMode === 'list' ? 'bg-surface shadow-sm text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
           >
-            <List size={16} /> List
+            <List className="w-4 h-4 shrink-0" /> List
           </button>
           <button
             onClick={() => setViewMode('graph')}
-            className={`px-3 py-1.5 rounded-md flex items-center gap-2 text-sm font-medium transition-colors cursor-pointer ${viewMode === 'graph' ? 'bg-surface shadow-sm text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
+            className={`flex-1 sm:flex-none justify-center px-3 py-1.5 rounded-md flex items-center gap-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${viewMode === 'graph' ? 'bg-surface shadow-sm text-on-surface' : 'text-on-surface-variant hover:text-on-surface'}`}
           >
-            <GitMerge size={16} /> Graph
+            <GitMerge className="w-4 h-4 shrink-0" /> Graph
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
-        <div className="glass-panel p-5 rounded-xl border border-outline-variant/30 flex items-center justify-between col-span-1 lg:col-span-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="glass-panel p-4 sm:p-5 rounded-xl border border-outline-variant/30 flex items-center justify-between col-span-1">
           <div>
-            <h3 className="text-on-surface font-semibold mb-1">Automated Fixes</h3>
-            <p className="text-sm text-on-surface-variant mb-4">RepoGuard can automatically generate Pull Requests.</p>
+            <h3 className="text-on-surface font-semibold mb-1 text-sm sm:text-base">Automated Fixes</h3>
+            <p className="text-xs sm:text-sm text-on-surface-variant mb-3 sm:mb-4">RepoGuard can automatically generate Pull Requests.</p>
             <button
               onClick={() => {
                 const next = !autoPREnabled;
@@ -177,31 +177,31 @@ export default function DependencyScanner() {
                   next ? 'success' : 'info'
                 );
               }}
-              className={`${autoPREnabled ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-primary-container text-white hover:bg-primary-container/90'} px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer flex items-center gap-2`}
+              className={`${autoPREnabled ? 'bg-emerald-600 text-white hover:bg-emerald-500' : 'bg-primary-container text-white hover:bg-primary-container/90'} px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors cursor-pointer flex items-center gap-2`}
             >
               {autoPREnabled ? "Auto-PRs Enabled" : "Enable Auto-PRs"}
             </button>
           </div>
         </div>
-        <div className="glass-panel p-5 rounded-xl border border-outline-variant/30 flex flex-col justify-center">
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Total Vulnerabilities</span>
-          <span className="font-display-lg text-4xl font-bold text-on-surface">{dependencies.length}</span>
-          <span className="text-xs text-warning mt-2 flex items-center gap-1"><AlertTriangle size={12} /> {dependencies.filter(d => d.status === 'vulnerable').length} active issues</span>
+        <div className="glass-panel p-4 sm:p-5 rounded-xl border border-outline-variant/30 flex flex-col justify-center">
+          <span className="font-label-caps text-[11px] sm:text-xs text-on-surface-variant uppercase tracking-wider mb-1.5 sm:mb-2">Total Vulnerabilities</span>
+          <span className="font-display-lg text-3xl sm:text-4xl font-bold text-on-surface">{dependencies.length}</span>
+          <span className="text-xs text-warning mt-2 flex items-center gap-1"><AlertTriangle className="w-3 h-3 shrink-0" /> {dependencies.filter(d => d.status === 'vulnerable').length} active issues</span>
         </div>
-        <div className="glass-panel p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10 text-critical">
-            <ShieldAlert size={64} />
+        <div className="glass-panel p-4 sm:p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 text-critical">
+            <ShieldAlert className="w-10 h-10 sm:w-14 sm:h-14" />
           </div>
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Critical Severity</span>
-          <span className="font-display-lg text-4xl font-bold text-critical">{criticalCount}</span>
+          <span className="font-label-caps text-[11px] sm:text-xs text-on-surface-variant uppercase tracking-wider mb-1.5 sm:mb-2">Critical Severity</span>
+          <span className="font-display-lg text-3xl sm:text-4xl font-bold text-critical">{criticalCount}</span>
           <span className="text-xs text-on-surface-variant mt-2">Requires immediate patch</span>
         </div>
-        <div className="glass-panel p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
-          <div className="absolute top-0 right-0 p-4 opacity-10 text-success">
-            <CheckCircle2 size={64} />
+        <div className="glass-panel p-4 sm:p-6 rounded-xl border border-outline-variant/30 flex flex-col relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 sm:p-4 opacity-10 text-success">
+            <CheckCircle2 className="w-10 h-10 sm:w-14 sm:h-14" />
           </div>
-          <span className="font-label-caps text-xs text-on-surface-variant uppercase tracking-wider mb-2">Patched</span>
-          <span className="font-display-lg text-4xl font-bold text-success">{patchedCount}</span>
+          <span className="font-label-caps text-[11px] sm:text-xs text-on-surface-variant uppercase tracking-wider mb-1.5 sm:mb-2">Patched</span>
+          <span className="font-display-lg text-3xl sm:text-4xl font-bold text-success">{patchedCount}</span>
           <span className="text-xs text-success mt-2">PRs created / resolved</span>
         </div>
       </div>
@@ -210,23 +210,23 @@ export default function DependencyScanner() {
         <DependencyGraph dependencies={filteredDependencies} onFixPR={handleFixPR} />
       ) : (
         <div className="glass-panel rounded-xl flex flex-col overflow-hidden shadow-lg border border-outline-variant/30 flex-1">
-          <div className="p-4 border-b border-outline-variant/30 flex flex-wrap gap-4 items-center justify-between bg-surface-container-lowest/30">
-            <div className="relative flex-1 w-full md:min-w-[250px] max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" size={18} />
+          <div className="p-3 sm:p-4 border-b border-outline-variant/30 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 sm:items-center justify-between bg-surface-container-lowest/30">
+            <div className="relative w-full sm:flex-1 sm:min-w-[240px] max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline w-4 h-4" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by package, CVE, or repository..."
-                className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-on-surface"
+                className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg pl-9 sm:pl-10 pr-4 py-2 text-xs sm:text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-on-surface"
               />
             </div>
-            <div className="relative flex items-center">
-              <Filter size={15} className="absolute left-3 text-on-surface-variant pointer-events-none" />
+            <div className="relative flex items-center w-full sm:w-auto">
+              <Filter className="w-3.5 h-3.5 absolute left-3 text-on-surface-variant pointer-events-none" />
               <select
                 value={severityFilter}
                 onChange={(e) => setSeverityFilter(e.target.value as any)}
-                className="appearance-none pl-9 pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
+                className="w-full sm:w-auto appearance-none pl-9 pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-xs sm:text-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
               >
                 <option value="all">Severity: All</option>
                 <option value="critical">Severity: Critical</option>

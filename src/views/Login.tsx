@@ -80,18 +80,18 @@ export default function Login({ setView }: LoginProps) {
 
       <button
         onClick={() => setView('landing')}
-        className="absolute top-6 left-6 flex items-center gap-2 text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer z-20"
+        className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-on-surface-variant hover:text-primary transition-colors cursor-pointer z-20"
       >
-        <ArrowLeft size={16} /> Back to Home
+        <ArrowLeft className="w-4 h-4 shrink-0" /> Back to Home
       </button>
 
-      <div className="w-full max-w-md p-8 glass-panel border border-white/10 rounded-2xl relative z-10 animate-view-in">
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center mb-4">
-            <ShieldCheck className="w-8 h-8 text-primary" />
+      <div className="w-full max-w-md p-5 sm:p-8 glass-panel border border-white/10 rounded-2xl relative z-10 animate-view-in mt-8 sm:mt-0">
+        <div className="flex flex-col items-center mb-6 sm:mb-8">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center mb-3 sm:mb-4">
+            <ShieldCheck className="w-6 h-6 sm:w-8 sm:h-8 text-primary" />
           </div>
-          <h2 className="text-3xl font-bold text-white mb-2">Welcome Back</h2>
-          <p className="text-gray-400 text-sm">Sign in to RepoGuard to continue</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1.5 sm:mb-2">Welcome Back</h2>
+          <p className="text-gray-400 text-xs sm:text-sm">Sign in to RepoGuard to continue</p>
         </div>
 
         {error && (

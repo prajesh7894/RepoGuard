@@ -300,7 +300,17 @@ body {
 .dashboard-grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .dashboard-grid {
     gap: 24px;
+  }
+}
+
+button, a, [role="button"] {
+  touch-action: manipulation;
 }
 
 .toggle-checkbox:checked {

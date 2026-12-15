@@ -81,30 +81,30 @@ export default function Onboarding({ setView }: OnboardingProps) {
           ))}
         </div>
 
-        <div className="w-full glass-panel border border-white/10 rounded-3xl p-8 md:p-12 shadow-2xl relative bg-surface-container-low/80 backdrop-blur-md">
+        <div className="w-full glass-panel border border-white/10 rounded-2xl sm:rounded-3xl p-5 sm:p-8 md:p-12 shadow-2xl relative bg-surface-container-low/80 backdrop-blur-md">
           {step === 1 && (
             <div className="flex flex-col items-center text-center animate-view-in">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center mb-6">
-                <ShieldCheck className="w-10 h-10 text-primary" />
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/20 flex items-center justify-center mb-4 sm:mb-6">
+                <ShieldCheck className="w-7 h-7 sm:w-10 sm:h-10 text-primary" />
               </div>
-              <h1 className="text-3xl font-bold text-white mb-4">Welcome to RepoGuard, {user?.name || 'Developer'}!</h1>
-              <p className="text-gray-400 text-lg mb-8 max-w-md mx-auto">
+              <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3 sm:mb-4">Welcome to RepoGuard, {user?.name || 'Developer'}!</h1>
+              <p className="text-gray-400 text-sm sm:text-lg mb-6 sm:mb-8 max-w-md mx-auto">
                 Let's get your workspace set up so you can start securing your code in minutes. How do you describe your role?
               </p>
 
-              <div className="w-full flex flex-col gap-4 mb-8">
+              <div className="w-full flex flex-col gap-3 sm:gap-4 mb-6 sm:mb-8">
                 {roles.map(r => (
                   <button
                     key={r.id}
                     onClick={() => setSelectedRole(r.id)}
-                    className={`text-left p-4 rounded-xl border transition-all flex items-center gap-4 cursor-pointer ${selectedRole === r.id ? 'border-primary bg-primary/10 shadow-[0_0_15px_rgba(37,99,235,0.2)]' : 'border-outline-variant/30 hover:border-outline-variant bg-surface-container-lowest/50'}`}
+                    className={`text-left p-3.5 sm:p-4 rounded-xl border transition-all flex items-center gap-3 sm:gap-4 cursor-pointer ${selectedRole === r.id ? 'border-primary bg-primary/10 shadow-[0_0_15px_rgba(37,99,235,0.2)]' : 'border-outline-variant/30 hover:border-outline-variant bg-surface-container-lowest/50'}`}
                   >
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${selectedRole === r.id ? 'border-primary' : 'border-outline-variant'}`}>
                       {selectedRole === r.id && <div className="w-2.5 h-2.5 bg-primary rounded-full" />}
                     </div>
                     <div>
-                      <h3 className={`font-bold ${selectedRole === r.id ? 'text-primary' : 'text-on-surface'}`}>{r.name}</h3>
-                      <p className="text-sm text-on-surface-variant mt-1">{r.desc}</p>
+                      <h3 className={`font-bold text-sm sm:text-base ${selectedRole === r.id ? 'text-primary' : 'text-on-surface'}`}>{r.name}</h3>
+                      <p className="text-xs sm:text-sm text-on-surface-variant mt-0.5 sm:mt-1">{r.desc}</p>
                     </div>
                   </button>
                 ))}
@@ -113,28 +113,28 @@ export default function Onboarding({ setView }: OnboardingProps) {
               <button
                 onClick={handleNext}
                 disabled={!selectedRole}
-                className="w-full sm:w-auto px-8 bg-primary-container hover:bg-primary-container/90 text-white font-bold rounded-xl py-3.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-[0_0_15px_rgba(37,99,235,0.4)] cursor-pointer"
+                className="w-full sm:w-auto px-8 bg-primary-container hover:bg-primary-container/90 text-white font-bold rounded-xl py-3 sm:py-3.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-[0_0_15px_rgba(37,99,235,0.4)] cursor-pointer text-sm sm:text-base"
               >
-                Continue <ArrowRight size={18} />
+                Continue <ArrowRight className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
               </button>
             </div>
           )}
 
           {step === 2 && (
             <div className="flex flex-col items-center text-center animate-view-in">
-              <div className="w-20 h-20 rounded-2xl bg-surface-variant flex items-center justify-center mb-6">
-                <Github className="w-10 h-10 text-on-surface" />
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-xl sm:rounded-2xl bg-surface-variant flex items-center justify-center mb-4 sm:mb-6">
+                <Github className="w-7 h-7 sm:w-10 sm:h-10 text-on-surface" />
               </div>
-              <h1 className="text-3xl font-bold text-white mb-4">Connect your Codebase</h1>
-              <p className="text-gray-400 text-lg mb-8 max-w-md mx-auto">
+              <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3 sm:mb-4">Connect your Codebase</h1>
+              <p className="text-gray-400 text-sm sm:text-lg mb-6 sm:mb-8 max-w-md mx-auto">
                 Link your GitHub workspace to sync demo repositories and enable pull request scanning.
               </p>
 
-              <div className="w-full max-w-sm mb-8">
+              <div className="w-full max-w-sm mb-6 sm:mb-8">
                 {user?.githubLinked ? (
                   <div className="p-4 rounded-xl border border-success/30 bg-success/10 flex flex-col items-center justify-center gap-3">
-                    <CheckCircle2 className="text-success" size={32} />
-                    <p className="font-bold text-success">GitHub Connected Successfully!</p>
+                    <CheckCircle2 className="text-success w-7 h-7 sm:w-8 sm:h-8" />
+                    <p className="font-bold text-success text-sm sm:text-base">GitHub Connected Successfully!</p>
                   </div>
                 ) : (
                   <button
@@ -146,9 +146,9 @@ export default function Onboarding({ setView }: OnboardingProps) {
                       });
                       await refreshUser();
                     }}
-                    className="w-full flex items-center justify-center gap-3 bg-[#2ea043] text-white px-6 py-4 rounded-xl font-bold hover:bg-[#2c974b] transition-colors shadow-lg cursor-pointer"
+                    className="w-full flex items-center justify-center gap-3 bg-[#2ea043] text-white px-6 py-3.5 sm:py-4 rounded-xl font-bold hover:bg-[#2c974b] transition-colors shadow-lg cursor-pointer text-sm sm:text-base"
                   >
-                    <Github size={24} />
+                    <Github className="w-5 h-5 sm:w-6 sm:h-6" />
                     Sync with GitHub
                   </button>
                 )}

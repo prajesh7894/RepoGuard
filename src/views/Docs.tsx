@@ -43,41 +43,41 @@ export default function Docs({ setView }: { setView?: (view: View) => void }) {
   return (
     <div className="py-6 pb-12 px-4 md:px-8 overflow-y-auto w-full h-full custom-scrollbar">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
-          <h1 className="font-headline-lg text-headline-lg font-bold text-on-surface mb-4">Documentation</h1>
-          <p className="text-body-lg font-body-lg text-on-surface-variant max-w-2xl mx-auto">
+        <div className="text-center mb-8 sm:mb-12">
+          <h1 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg font-bold text-on-surface mb-3 sm:mb-4">Documentation</h1>
+          <p className="text-sm sm:text-base md:text-body-lg font-body-lg text-on-surface-variant max-w-2xl mx-auto">
             Everything you need to integrate, configure, and maximize RepoGuard.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
           {GUIDES.map((guide) => {
             const Icon = guide.icon;
             return (
               <button
                 key={guide.id}
                 onClick={() => setActiveGuide(guide)}
-                className="text-left glass-card rounded-xl p-6 cursor-pointer hover:bg-surface-variant/30 transition-colors"
+                className="text-left glass-card rounded-xl p-5 sm:p-6 cursor-pointer hover:bg-surface-variant/30 transition-colors"
               >
-                <div className="flex items-center gap-3 mb-4">
-                  <div className={`p-2 rounded-lg ${guide.colorClass}`}><Icon size={20} /></div>
-                  <h3 className="font-bold text-on-surface">{guide.title}</h3>
+                <div className="flex items-center gap-3 mb-3 sm:mb-4">
+                  <div className={`p-2 rounded-lg shrink-0 ${guide.colorClass}`}><Icon className="w-4 h-4 sm:w-5 sm:h-5" /></div>
+                  <h3 className="font-bold text-sm sm:text-base text-on-surface">{guide.title}</h3>
                 </div>
-                <p className="text-sm text-on-surface-variant mb-4">{guide.desc}</p>
-                <div className="text-sm text-primary font-medium hover:underline">Read Guide &rarr;</div>
+                <p className="text-xs sm:text-sm text-on-surface-variant mb-3 sm:mb-4">{guide.desc}</p>
+                <div className="text-xs sm:text-sm text-primary font-medium hover:underline">Read Guide &rarr;</div>
               </button>
             );
           })}
         </div>
 
-        <div className="glass-card rounded-xl p-8 bg-primary/5 border-primary/20 flex flex-wrap items-center justify-between gap-4">
+        <div className="glass-card rounded-xl p-5 sm:p-8 bg-primary/5 border-primary/20 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-bold text-on-surface mb-2">Need Help?</h2>
-            <p className="text-on-surface-variant">Our support portal & FAQ can assist you with any setup questions.</p>
+            <h2 className="text-lg sm:text-xl font-bold text-on-surface mb-1 sm:mb-2">Need Help?</h2>
+            <p className="text-xs sm:text-sm text-on-surface-variant">Our support portal & FAQ can assist you with any setup questions.</p>
           </div>
           <button
             onClick={() => setView?.('help')}
-            className="px-5 py-2.5 bg-primary-container text-white text-sm font-bold rounded-lg hover:bg-primary-container/90 transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(37,99,235,0.4)] cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 bg-primary-container text-white text-sm font-bold rounded-lg hover:bg-primary-container/90 transition-all flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(37,99,235,0.4)] cursor-pointer"
           >
             Open Support Center
           </button>

@@ -205,17 +205,17 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
   const progressWidth = currentStep === 1 ? '15%' : currentStep === 2 ? '50%' : '100%';
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full flex flex-col min-h-screen">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full flex flex-col min-h-full">
       <div className="max-w-4xl w-full mx-auto flex-1 flex flex-col">
 
-        <div className="mb-8 mt-2">
-          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg font-semibold text-on-surface mb-2">Initiate Security Scan</h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant">Configure and launch a comprehensive security analysis for your codebase.</p>
+        <div className="mb-6 sm:mb-8 mt-1 sm:mt-2">
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg font-semibold text-on-surface mb-1.5 sm:mb-2">Initiate Security Scan</h2>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant">Configure and launch a comprehensive security analysis for your codebase.</p>
         </div>
 
-        <div className="mb-10 relative">
-          <div className="absolute top-1/2 left-0 w-full h-0.5 bg-surface-container-highest -translate-y-1/2 z-0"></div>
-          <div className="absolute top-1/2 left-0 h-0.5 bg-primary -translate-y-1/2 z-0 transition-all duration-300" style={{ width: progressWidth }}></div>
+        <div className="mb-6 sm:mb-10 relative">
+          <div className="absolute top-3.5 sm:top-4 left-0 w-full h-0.5 bg-surface-container-highest z-0"></div>
+          <div className="absolute top-3.5 sm:top-4 left-0 h-0.5 bg-primary z-0 transition-all duration-300" style={{ width: progressWidth }}></div>
           <ul className="relative z-10 flex justify-between w-full">
             {[
               { id: 1, label: 'Select Target' },
@@ -226,11 +226,11 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
               const isActive = step.id === currentStep;
 
               return (
-                <li key={step.id} className="flex flex-col items-center gap-2 cursor-pointer" onClick={() => goToStep(step.id)}>
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold font-title-md transition-colors border-4 border-background shadow-[0_0_0_2px_rgba(255,255,255,0.1)] ${isCompleted || isActive ? 'bg-primary text-background' : 'bg-surface-container-highest text-on-surface-variant'}`}>
-                    {isCompleted ? <Check size={16} /> : step.id}
+                <li key={step.id} className="flex flex-col items-center gap-1.5 sm:gap-2 cursor-pointer" onClick={() => goToStep(step.id)}>
+                  <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-base font-bold font-title-md transition-colors border-4 border-background shadow-[0_0_0_2px_rgba(255,255,255,0.1)] ${isCompleted || isActive ? 'bg-primary text-background' : 'bg-surface-container-highest text-on-surface-variant'}`}>
+                    {isCompleted ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : step.id}
                   </div>
-                  <span className={`font-label-caps text-label-caps uppercase ${isCompleted || isActive ? 'text-primary' : 'text-on-surface-variant'}`}>
+                  <span className={`font-label-caps text-[10px] sm:text-label-caps uppercase ${isCompleted || isActive ? 'text-primary' : 'text-on-surface-variant'}`}>
                     {step.label}
                   </span>
                 </li>
@@ -239,7 +239,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
           </ul>
         </div>
 
-        <div className="glass-panel rounded-xl p-6 md:p-8 flex-1 flex flex-col shadow-[0_20px_40px_rgba(0,0,0,0.4)]">
+        <div className="glass-panel rounded-xl p-4 sm:p-6 md:p-8 flex-1 flex flex-col shadow-[0_20px_40px_rgba(0,0,0,0.4)]">
           {!isScanning ? (
             <>
               {currentStep === 1 && (
@@ -469,9 +469,9 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                 </div>
               )}
 
-              <div className="mt-auto pt-6 border-t border-outline-variant/20 flex justify-between items-center">
+              <div className="mt-auto pt-5 sm:pt-6 border-t border-outline-variant/20 flex justify-between items-center gap-3">
                 <button
-                  className={`px-6 py-2 rounded-lg font-title-md text-title-md text-on-surface-variant border border-outline-variant/30 hover:bg-surface-variant/50 transition-colors cursor-pointer ${currentStep === 1 ? 'invisible' : ''}`}
+                  className={`px-4 sm:px-6 py-2 rounded-lg text-sm sm:text-title-md font-title-md text-on-surface-variant border border-outline-variant/30 hover:bg-surface-variant/50 transition-colors cursor-pointer ${currentStep === 1 ? 'invisible' : ''}`}
                   onClick={prevStep}
                 >
                   Back
@@ -479,18 +479,18 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
 
                 {currentStep < 3 ? (
                   <button
-                    className="px-6 py-2 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors cursor-pointer"
+                    className="px-5 sm:px-6 py-2 rounded-lg text-sm sm:text-title-md font-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors cursor-pointer"
                     onClick={nextStep}
                   >
                     Continue
                   </button>
                 ) : (
                   <button
-                    className="px-8 py-3 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors shadow-[0_0_15px_rgba(37,99,235,0.4)] flex items-center gap-2 cursor-pointer"
+                    className="px-4 sm:px-8 py-2.5 sm:py-3 rounded-lg text-sm sm:text-title-md font-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors shadow-[0_0_15px_rgba(37,99,235,0.4)] flex items-center gap-2 cursor-pointer"
                     onClick={handleLaunchScan}
                   >
-                    <Rocket size={20} />
-                    Launch Security Scan
+                    <Rocket className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                    <span>Launch Security Scan</span>
                   </button>
                 )}
               </div>

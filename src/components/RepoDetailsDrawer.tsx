@@ -232,27 +232,27 @@ export default function RepoDetailsDrawer({
 
       <div className="fixed top-0 right-0 h-full w-full sm:w-[600px] max-w-[100vw] bg-surface-container-highest border-l border-outline-variant/30 shadow-2xl z-[101] flex flex-col overflow-y-auto animate-view-in">
 
-        <div className="flex items-center justify-between p-6 border-b border-outline-variant/30 bg-surface/80 backdrop-blur-md sticky top-0 z-10">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-outline-variant/30 bg-surface/80 backdrop-blur-md sticky top-0 z-10 gap-2">
           <div className="min-w-0">
-            <h2 className="font-title-md font-bold text-on-surface text-xl truncate">{repo.name}</h2>
-            <div className="flex items-center gap-3 mt-2 text-sm text-on-surface-variant">
-              <span className="flex items-center gap-1"><GitBranch size={14} /> main</span>
+            <h2 className="font-title-md font-bold text-on-surface text-lg sm:text-xl truncate">{repo.name}</h2>
+            <div className="flex items-center gap-2.5 sm:gap-3 mt-1 sm:mt-2 text-xs sm:text-sm text-on-surface-variant">
+              <span className="flex items-center gap-1"><GitBranch className="w-3.5 h-3.5 shrink-0" /> main</span>
               <span>•</span>
-              <span className="flex items-center gap-1"><Code size={14} /> {repo.lang || 'Unknown'}</span>
+              <span className="flex items-center gap-1"><Code className="w-3.5 h-3.5 shrink-0" /> {repo.lang || 'Unknown'}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={handleDownloadPdf}
               disabled={isGeneratingPdf}
-              className="px-3 py-1.5 flex items-center gap-2 bg-primary-container text-white rounded text-sm hover:bg-primary-container/90 transition-colors disabled:opacity-50 cursor-pointer"
+              className="px-2.5 sm:px-3 py-1.5 flex items-center gap-1.5 sm:gap-2 bg-primary-container text-white rounded text-xs sm:text-sm hover:bg-primary-container/90 transition-colors disabled:opacity-50 cursor-pointer"
               title="Download PDF Report"
             >
-              {isGeneratingPdf ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+              {isGeneratingPdf ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
               <span className="hidden sm:inline">{isGeneratingPdf ? 'Generating...' : 'PDF Report'}</span>
             </button>
-            <button onClick={onClose} className="p-2 rounded-full text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors cursor-pointer">
-              <X size={24} />
+            <button onClick={onClose} aria-label="Close drawer" className="p-1.5 sm:p-2 rounded-full text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors cursor-pointer">
+              <X className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           </div>
         </div>
@@ -264,15 +264,15 @@ export default function RepoDetailsDrawer({
           </div>
         </div>
 
-        <div id="pdf-report-content" className="p-6 flex flex-col gap-8 bg-surface-container-highest">
+        <div id="pdf-report-content" className="p-4 sm:p-6 flex flex-col gap-5 sm:gap-8 bg-surface-container-highest">
           {/* Overview Score */}
-          <div className="flex items-center gap-6 p-6 rounded-xl bg-surface-container-lowest border border-outline-variant/30">
-            <div className="relative w-24 h-24 flex items-center justify-center shrink-0">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 p-4 sm:p-6 rounded-xl bg-surface-container-lowest border border-outline-variant/30 text-center sm:text-left">
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0">
               <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
                 <path className="text-surface-variant" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeWidth="3"></path>
                 <path className={`${scoreColorClass} score-circle`} d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeDasharray={`${repo.score}, 100`} strokeLinecap="round" strokeWidth="3"></path>
               </svg>
-              <span className={`absolute text-3xl font-bold ${scoreColorClass}`}>{repo.score}</span>
+              <span className={`absolute text-2xl sm:text-3xl font-bold ${scoreColorClass}`}>{repo.score}</span>
             </div>
             <div>
               <h3 className="text-lg font-semibold text-on-surface mb-1">Security Posture</h3>

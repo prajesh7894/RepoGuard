@@ -210,7 +210,7 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
         key={item.view}
         type="button"
         onClick={() => handleNavigate(item.view)}
-        className={`group relative w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm transition-all duration-200 border ${
+        className={`group relative w-full flex items-center gap-2.5 sm:gap-3 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl text-[13px] sm:text-sm transition-all duration-200 border ${
           isActive
             ? 'bg-gradient-to-r from-blue-500/15 via-blue-500/5 to-transparent border-blue-500/30 text-white font-semibold shadow-sm'
             : 'border-transparent text-slate-300 hover:bg-white/[0.04] hover:text-white font-medium'
@@ -219,15 +219,15 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
         {isActive && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.85)]"
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-4 sm:h-5 rounded-r-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.85)]"
           />
         )}
         <span
-          className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-200 group-hover:scale-105 ${
+          className={`w-6 h-6 sm:w-7 sm:h-7 rounded-lg flex items-center justify-center shrink-0 border transition-all duration-200 group-hover:scale-105 ${
             isActive ? item.activeBadgeClass : item.badgeClass
           }`}
         >
-          <Icon size={16} className={`${item.iconColor} transition-transform duration-200`} />
+          <Icon className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${item.iconColor} transition-transform duration-200`} />
         </span>
         <span className="text-left truncate flex-1">{item.label}</span>
         {item.tag === 'LIVE' && (
@@ -255,24 +255,24 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
         />
       )}
       <aside
-        className={`w-[260px] fixed left-4 top-4 bottom-4 rounded-3xl glass-panel flex flex-col py-5 z-50 transition-transform duration-300 ${
+        className={`w-[min(272px,calc(100vw-1.5rem))] sm:w-[260px] fixed left-3 sm:left-4 top-3 sm:top-4 bottom-3 sm:bottom-4 rounded-2xl sm:rounded-3xl glass-panel flex flex-col py-4 sm:py-5 z-50 transition-transform duration-300 ${
           isOpen ? 'translate-x-0' : '-translate-x-[120%]'
         } md:translate-x-0`}
       >
         {/* Brand Header */}
-        <div className="px-5 pb-4 mb-2 border-b border-white/[0.07] flex items-center justify-between">
+        <div className="px-4 sm:px-5 pb-3.5 sm:pb-4 mb-2 border-b border-white/[0.07] flex items-center justify-between">
           <div
-            className="flex items-center gap-3 cursor-pointer group"
+            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group min-w-0"
             onClick={() => handleNavigate('landing')}
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-blue-600 to-blue-700 flex items-center justify-center shadow-[0_4px_14px_rgba(37,99,235,0.4)] ring-1 ring-white/20 group-hover:brightness-110 transition-all">
-              <ShieldCheck className="text-white" size={19} strokeWidth={2.25} />
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-b from-blue-600 to-blue-700 flex items-center justify-center shadow-[0_4px_14px_rgba(37,99,235,0.4)] ring-1 ring-white/20 group-hover:brightness-110 transition-all shrink-0">
+              <ShieldCheck className="text-white w-[17px] h-[17px] sm:w-[19px] sm:h-[19px]" strokeWidth={2.25} />
             </div>
             <div className="min-w-0">
-              <h1 className="text-[17px] font-bold text-white truncate tracking-tight leading-tight">
+              <h1 className="text-base sm:text-[17px] font-bold text-white truncate tracking-tight leading-tight">
                 RepoGuard
               </h1>
-              <p className="text-[10px] text-cyan-400/85 uppercase tracking-[0.14em] font-semibold mt-0.5">
+              <p className="text-[9px] sm:text-[10px] text-cyan-400/85 uppercase tracking-[0.14em] font-semibold mt-0.5 truncate">
                 Enterprise Security
               </p>
             </div>

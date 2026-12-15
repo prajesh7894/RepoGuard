@@ -280,91 +280,91 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
   });
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-6 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold">Repositories</h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Manage and monitor security posture across your connected codebases.</p>
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold">Repositories</h2>
+          <p className="font-body-lg text-sm sm:text-body-lg text-on-surface-variant mt-1">Manage and monitor security posture across your connected codebases.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => setView && setView('new_scan')}
-            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2.5 rounded-lg font-body-sm text-body-sm font-bold transition-all shadow-lg shadow-emerald-600/20 cursor-pointer"
+            className="flex items-center justify-center gap-1.5 sm:gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-body-sm font-bold transition-all shadow-lg shadow-emerald-600/20 cursor-pointer"
             title="Start New Security Scan"
           >
-            <ScanSearch size={18} className="shrink-0" />
+            <ScanSearch className="w-4 h-4 shrink-0" />
             <span>New Scan</span>
           </button>
           {!user?.githubLinked && (
             <button
               onClick={handleSyncGitHub}
               disabled={syncing}
-              className="flex items-center gap-2 bg-[#2ea043] text-white px-5 py-2.5 rounded-lg font-body-sm text-body-sm font-medium hover:bg-[#2c974b] transition-colors shadow-lg cursor-pointer"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 bg-[#2ea043] text-white px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-xs sm:text-body-sm font-medium hover:bg-[#2c974b] transition-colors shadow-lg cursor-pointer"
             >
-              <RefreshCw className={syncing ? "animate-spin" : ""} size={18} />
+              <RefreshCw className={`w-4 h-4 shrink-0 ${syncing ? "animate-spin" : ""}`} />
               <span>{syncing ? "Syncing..." : "Sync GitHub"}</span>
             </button>
           )}
           <button
             onClick={() => setIsConnectModalOpen(true)}
-            className="flex items-center gap-2 bg-primary-container text-white px-5 py-2.5 rounded-lg font-body-sm text-body-sm font-medium hover:bg-blue-700 transition-colors shadow-lg shadow-primary-container/20 cursor-pointer"
+            className="flex items-center justify-center gap-1.5 sm:gap-2 bg-primary-container text-white px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-lg text-xs sm:text-body-sm font-medium hover:bg-blue-700 transition-colors shadow-lg shadow-primary-container/20 cursor-pointer"
           >
-            <Plus size={20} className="shrink-0" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>Connect Repo</span>
           </button>
         </div>
       </div>
 
-      <div className="surface-1 rounded-xl p-4 mb-8 flex flex-wrap gap-4 items-center">
-        <div className="flex-1 min-w-[200px] relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline" size={20} />
+      <div className="surface-1 rounded-xl p-3 sm:p-4 mb-6 sm:mb-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4 sm:items-center">
+        <div className="w-full sm:flex-1 sm:min-w-[200px] relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-outline w-4 h-4 sm:w-5 sm:h-5" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg pl-10 pr-4 py-2 font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
+            className="w-full bg-surface-container-highest border border-outline-variant/30 rounded-lg pl-9 sm:pl-10 pr-4 py-2 text-xs sm:text-body-sm text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all"
             placeholder="Search repositories by name, URL, or language..."
             type="text"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex items-center">
-            <Gauge size={16} className="absolute left-3 text-on-surface-variant pointer-events-none" />
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          <div className="relative flex items-center flex-1 sm:flex-none">
+            <Gauge className="w-3.5 h-3.5 sm:w-4 sm:h-4 absolute left-3 text-on-surface-variant pointer-events-none" />
             <select
               value={scoreFilter}
               onChange={(e) => setScoreFilter(e.target.value as any)}
-              className="appearance-none pl-9 pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 font-body-sm text-body-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
+              className="w-full sm:w-auto appearance-none pl-8 sm:pl-9 pr-7 sm:pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-xs sm:text-body-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
             >
               <option value="all">All Health Scores</option>
               <option value="healthy">Healthy (&gt; 80)</option>
               <option value="risk">At Risk (51 - 80)</option>
               <option value="critical">Critical (&le; 50)</option>
             </select>
-            <ChevronDown size={14} className="absolute right-3 text-on-surface-variant pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-on-surface-variant pointer-events-none" />
           </div>
 
-          <div className="relative flex items-center">
+          <div className="relative flex items-center flex-1 sm:flex-none">
             <select
               value={langFilter}
               onChange={(e) => setLangFilter(e.target.value)}
-              className="appearance-none px-4 pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 font-body-sm text-body-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
+              className="w-full sm:w-auto appearance-none px-3 sm:px-4 pr-7 sm:pr-8 py-2 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-xs sm:text-body-sm text-on-surface hover:border-outline-variant transition-colors cursor-pointer outline-none"
             >
               <option value="all">All Languages</option>
               {languages.map(lang => (
                 <option key={lang} value={lang}>{lang}</option>
               ))}
             </select>
-            <ChevronDown size={14} className="absolute right-3 text-on-surface-variant pointer-events-none" />
+            <ChevronDown className="w-3.5 h-3.5 absolute right-2.5 text-on-surface-variant pointer-events-none" />
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 pb-12">
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6 pb-12">
         {isLoading ? (
           <div className="col-span-full flex justify-center py-12 text-on-surface-variant">Loading repositories...</div>
         ) : repos.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center justify-center py-20 px-4 text-center">
-            <div className="w-20 h-20 rounded-full bg-surface-variant/50 flex items-center justify-center mb-6">
-              <Database className="text-on-surface-variant" size={32} />
+          <div className="col-span-full flex flex-col items-center justify-center py-12 sm:py-20 px-4 text-center">
+            <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-full bg-surface-variant/50 flex items-center justify-center mb-4 sm:mb-6">
+              <Database className="text-on-surface-variant w-6 h-6 sm:w-8 sm:h-8" />
             </div>
             <h3 className="text-xl font-bold text-on-surface mb-2">No repositories connected</h3>
             <p className="text-on-surface-variant max-w-md mx-auto mb-8">

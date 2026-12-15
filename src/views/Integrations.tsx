@@ -127,28 +127,28 @@ export default function Integrations({ setView }: { setView?: (view: View) => vo
   ];
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-6xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-6xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-6 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <Puzzle className="text-primary" size={32} />
-            Integrations Hub
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3">
+            <Puzzle className="text-primary w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>Integrations Hub</span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Connect RepoGuard to your existing developer tools and workflows.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Connect RepoGuard to your existing developer tools and workflows.</p>
         </div>
         <button
           onClick={() => setView?.('repositories')}
-          className="border border-outline-variant text-on-surface px-4 py-2 rounded-lg text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer flex items-center gap-2"
+          className="border border-outline-variant text-on-surface px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer flex items-center gap-2"
         >
-          <Webhook size={16} /> Configure Repo Webhooks
+          <Webhook className="w-4 h-4 shrink-0" /> Configure Repo Webhooks
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {integrations.map(integration => (
-          <div key={integration.id} className="glass-card p-6 rounded-xl border border-outline-variant/30 flex flex-col hover:border-primary/40 transition-colors group">
+          <div key={integration.id} className="glass-card p-5 sm:p-6 rounded-xl border border-outline-variant/30 flex flex-col hover:border-primary/40 transition-colors group">
             <div className="flex justify-between items-start mb-4">
-              <div className="w-12 h-12 rounded-xl bg-surface-variant flex items-center justify-center text-xl font-bold text-on-surface">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-surface-variant flex items-center justify-center text-lg sm:text-xl font-bold text-on-surface">
                 {integration.name.charAt(0)}
               </div>
               {integration.status === 'connected' ? (

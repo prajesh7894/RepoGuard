@@ -112,23 +112,23 @@ export default function AiSecurityReview() {
   };
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-6 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-5 sm:mb-6 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <Brain className="text-primary" size={32} />
-            AI Security Review
-            <span className="px-2 py-0.5 rounded text-xs font-bold bg-primary/20 text-primary uppercase tracking-wider mb-1">Pro</span>
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3 flex-wrap">
+            <Brain className="text-primary w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>AI Security Review</span>
+            <span className="px-2 py-0.5 rounded text-[10px] sm:text-xs font-bold bg-primary/20 text-primary uppercase tracking-wider">Pro</span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Paste code or pick a sample below to detect vulnerabilities and generate instant secure patches.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Paste code or pick a sample below to detect vulnerabilities and generate instant secure patches.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-on-surface-variant uppercase font-bold tracking-wider mr-1">Samples:</span>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <span className="text-[11px] sm:text-xs text-on-surface-variant uppercase font-bold tracking-wider mr-1">Samples:</span>
           {SAMPLE_SNIPPETS.map((sample) => (
             <button
               key={sample.label}
               onClick={() => { setCode(sample.code); setResults(null); setFixedId(null); }}
-              className="px-3 py-1.5 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-xs font-medium text-on-surface hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
+              className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg bg-surface-container-highest border border-outline-variant/30 text-[11px] sm:text-xs font-medium text-on-surface hover:border-primary/50 hover:text-primary transition-colors cursor-pointer"
             >
               {sample.label}
             </button>
@@ -136,54 +136,54 @@ export default function AiSecurityReview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-[580px]">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 min-h-0 lg:min-h-[580px]">
         <div className="glass-panel rounded-xl flex flex-col overflow-hidden border border-outline-variant/30 shadow-lg">
-          <div className="p-4 border-b border-outline-variant/30 flex justify-between items-center bg-surface-container-lowest/30">
-            <div className="flex items-center gap-2 font-medium text-on-surface text-sm">
-              <Code size={18} className="text-secondary" />
+          <div className="p-3 sm:p-4 border-b border-outline-variant/30 flex justify-between items-center bg-surface-container-lowest/30 gap-2">
+            <div className="flex items-center gap-2 font-medium text-on-surface text-xs sm:text-sm">
+              <Code className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-secondary shrink-0" />
               Source Code
             </div>
             <button
-              className="flex items-center gap-2 bg-primary-container text-white px-4 py-1.5 rounded text-sm font-medium hover:bg-primary-container/90 transition-colors disabled:opacity-50 cursor-pointer shadow-[0_0_10px_rgba(37,99,235,0.3)]"
+              className="flex items-center gap-1.5 sm:gap-2 bg-primary-container text-white px-3 sm:px-4 py-1.5 rounded text-xs sm:text-sm font-medium hover:bg-primary-container/90 transition-colors disabled:opacity-50 cursor-pointer shadow-[0_0_10px_rgba(37,99,235,0.3)] shrink-0"
               onClick={analyzeCode}
               disabled={isAnalyzing || !code.trim()}
             >
               {isAnalyzing ? (
-                <><RefreshCw size={16} className="animate-spin" /> Analyzing...</>
+                <><RefreshCw className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin" /> Analyzing...</>
               ) : (
-                <><Play size={16} fill="currentColor" /> Run AI Analysis</>
+                <><Play className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="currentColor" /> Run AI Analysis</>
               )}
             </button>
           </div>
           <textarea
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className="flex-1 w-full bg-surface-container-lowest p-4 font-code-sm text-sm text-on-surface resize-none focus:outline-none focus:ring-1 focus:ring-primary/50 min-h-[420px]"
+            className="flex-1 w-full bg-surface-container-lowest p-3.5 sm:p-4 font-code-sm text-xs sm:text-sm text-on-surface resize-none focus:outline-none focus:ring-1 focus:ring-primary/50 min-h-[260px] sm:min-h-[380px] lg:min-h-[420px]"
             spellCheck="false"
             placeholder="Paste your code here..."
           ></textarea>
         </div>
 
         <div className="glass-panel rounded-xl flex flex-col overflow-hidden border border-outline-variant/30 shadow-lg">
-          <div className="p-4 border-b border-outline-variant/30 flex justify-between items-center bg-surface-container-lowest/30">
-            <div className="flex items-center gap-2 font-medium text-on-surface text-sm">
-              <Zap size={18} className="text-primary" />
+          <div className="p-3 sm:p-4 border-b border-outline-variant/30 flex justify-between items-center bg-surface-container-lowest/30">
+            <div className="flex items-center gap-2 font-medium text-on-surface text-xs sm:text-sm">
+              <Zap className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-primary shrink-0" />
               Analysis Results
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto bg-surface-container-lowest/50 p-6">
+          <div className="flex-1 overflow-y-auto bg-surface-container-lowest/50 p-4 sm:p-6 min-h-[220px]">
             {!isAnalyzing && !results && (
-              <div className="h-full flex flex-col items-center justify-center text-on-surface-variant opacity-60">
-                <Brain size={48} className="mb-4" />
-                <p>Select a sample or paste code and click Run AI Analysis.</p>
+              <div className="h-full flex flex-col items-center justify-center text-on-surface-variant opacity-60 text-center py-6">
+                <Brain className="w-9 h-9 sm:w-12 sm:h-12 mb-3 sm:mb-4" />
+                <p className="text-xs sm:text-sm">Select a sample or paste code and click Run AI Analysis.</p>
               </div>
             )}
 
             {isAnalyzing && (
-              <div className="h-full flex flex-col items-center justify-center text-on-surface-variant animate-pulse">
-                <Brain size={48} className="mb-4 text-primary" />
-                <p>Analyzing code structure and data flow with Gemini...</p>
+              <div className="h-full flex flex-col items-center justify-center text-on-surface-variant animate-pulse text-center py-6">
+                <Brain className="w-9 h-9 sm:w-12 sm:h-12 mb-3 sm:mb-4 text-primary" />
+                <p className="text-xs sm:text-sm">Analyzing code structure and data flow with Gemini...</p>
               </div>
             )}
 
@@ -256,10 +256,10 @@ export default function AiSecurityReview() {
             })}
 
             {results && (!results.vulns || results.vulns.length === 0) && (
-              <div className="h-full flex flex-col items-center justify-center text-success">
-                <CheckCircle2 size={48} className="mb-4" />
-                <h3 className="text-lg font-semibold">No critical vulnerabilities found</h3>
-                <p className="text-sm opacity-80 mt-1">The code appears to be secure based on current patterns.</p>
+              <div className="h-full flex flex-col items-center justify-center text-success text-center py-6">
+                <CheckCircle2 className="w-9 h-9 sm:w-12 sm:h-12 mb-3 sm:mb-4" />
+                <h3 className="text-base sm:text-lg font-semibold">No critical vulnerabilities found</h3>
+                <p className="text-xs sm:text-sm opacity-80 mt-1">The code appears to be secure based on current patterns.</p>
               </div>
             )}
           </div>

@@ -144,32 +144,32 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
   }
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col">
-      <div className="flex flex-wrap gap-4 justify-between items-start sm:items-end mb-6 mt-2">
-        <div>
-          <h2 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg mb-2 font-bold gradient-text pb-1">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col">
+      <div className="flex flex-wrap gap-3 sm:gap-4 justify-between items-start sm:items-end mb-5 sm:mb-6 mt-1 sm:mt-2">
+        <div className="min-w-0">
+          <h2 className="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg mb-1 sm:mb-2 font-bold gradient-text pb-0.5 sm:pb-1">
             {getGreeting()}, {userName}.
           </h2>
-          <p className="text-on-surface-variant font-body-lg">
+          <p className="text-on-surface-variant text-sm sm:text-body-lg">
             {avgScore >= 80 ? 'Your security posture is looking strong.' : 'Some repositories need security attention.'}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={() => setView && setView('new_scan')}
-            className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold py-2 px-4 rounded-md shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
+            className="flex-1 sm:flex-none justify-center flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold py-2 px-3.5 sm:px-4 rounded-lg shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
             title="Start New Security Scan"
           >
-            <ScanSearch size={16} className="shrink-0" />
+            <ScanSearch className="w-4 h-4 shrink-0" />
             <span>New Scan</span>
           </button>
           <button
             onClick={() => fetchData(true)}
             disabled={isRefreshing}
-            className="flex items-center gap-2 bg-surface-variant hover:bg-surface-container-highest text-on-surface text-sm font-medium py-2 px-4 rounded-md transition-colors cursor-pointer disabled:opacity-60"
+            className="flex items-center justify-center gap-2 bg-surface-variant hover:bg-surface-container-highest text-on-surface text-xs sm:text-sm font-medium py-2 px-3.5 sm:px-4 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
           >
-            <RefreshCw size={16} className={isRefreshing ? "animate-spin text-primary" : ""} />
-            {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            <RefreshCw className={`w-4 h-4 shrink-0 ${isRefreshing ? "animate-spin text-primary" : ""}`} />
+            <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
           </button>
         </div>
       </div>
@@ -182,17 +182,17 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
           try { sessionStorage.setItem('rg_quick_scan_url', target); } catch {}
           setView?.('new_scan');
         }}
-        className="glass-panel rounded-xl p-3.5 mb-8 flex flex-wrap items-center gap-3 border border-outline-variant/30"
+        className="glass-panel rounded-xl p-3 sm:p-3.5 mb-6 sm:mb-8 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 border border-outline-variant/30"
       >
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary px-2">
-          <Rocket size={15} /> Quick Scan
+        <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-primary px-1 sm:px-2 shrink-0">
+          <Rocket className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" /> Quick Scan
         </div>
         <input
           type="text"
           value={quickUrl}
           onChange={(e) => setQuickUrl(e.target.value)}
-          placeholder="Paste any public GitHub URL (or click a preset)..."
-          className="flex-1 min-w-[220px] bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-sm font-code-sm text-on-surface focus:outline-none focus:border-primary"
+          placeholder="Paste public GitHub URL..."
+          className="w-full sm:flex-1 sm:min-w-[200px] bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-xs sm:text-sm font-code-sm text-on-surface focus:outline-none focus:border-primary"
         />
         <div className="hidden lg:flex items-center gap-1.5">
           <button
@@ -212,47 +212,47 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
         </div>
         <button
           type="submit"
-          className="px-4 py-2 bg-primary-container hover:bg-primary-container/90 text-white rounded-lg text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors"
+          className="w-full sm:w-auto justify-center px-4 py-2 bg-primary-container hover:bg-primary-container/90 text-white rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-colors shrink-0"
         >
-          <ScanSearch size={16} />
+          <ScanSearch className="w-4 h-4 shrink-0" />
           Launch Scan
         </button>
       </form>
 
       {repos.length === 0 ? (
-        <div className="w-full glass-card rounded-2xl p-12 flex flex-col items-center justify-center text-center mt-4 border border-dashed border-outline-variant/50 relative overflow-hidden">
-          <div className="w-24 h-24 rounded-full bg-surface-container-highest/50 flex items-center justify-center mb-6 relative z-10 border border-outline-variant/30">
-            <Radar className="w-12 h-12 text-primary" />
+        <div className="w-full glass-card rounded-2xl p-6 sm:p-12 flex flex-col items-center justify-center text-center mt-2 sm:mt-4 border border-dashed border-outline-variant/50 relative overflow-hidden">
+          <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-surface-container-highest/50 flex items-center justify-center mb-4 sm:mb-6 relative z-10 border border-outline-variant/30">
+            <Radar className="w-8 h-8 sm:w-12 sm:h-12 text-primary" />
           </div>
-          <h3 className="text-2xl font-bold text-on-surface mb-3 relative z-10">Your Dashboard is Waiting</h3>
-          <p className="text-on-surface-variant max-w-lg mb-8 relative z-10">
+          <h3 className="text-xl sm:text-2xl font-bold text-on-surface mb-2 sm:mb-3 relative z-10">Your Dashboard is Waiting</h3>
+          <p className="text-xs sm:text-sm md:text-base text-on-surface-variant max-w-lg mb-6 sm:mb-8 relative z-10">
             Connect your first repository to unlock AI-powered security insights, vulnerability tracking, and compliance reporting.
           </p>
           <button
             onClick={() => setView && setView('new_scan')}
-            className="bg-primary-container text-white px-8 py-3.5 rounded-xl font-bold hover:bg-primary-container/90 transition-all flex items-center gap-2 relative z-10 shadow-[0_0_15px_rgba(37,99,235,0.4)] hover:-translate-y-0.5 cursor-pointer"
+            className="bg-primary-container text-white px-6 sm:px-8 py-3 sm:py-3.5 rounded-xl text-sm sm:text-base font-bold hover:bg-primary-container/90 transition-all flex items-center gap-2 relative z-10 shadow-[0_0_15px_rgba(37,99,235,0.4)] hover:-translate-y-0.5 cursor-pointer"
           >
-            <ScanSearch size={18} />
+            <ScanSearch className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
             Start First Scan
           </button>
         </div>
       ) : (
         <>
-          <div className="dashboard-grid mb-8">
-            <div className={`col-span-12 md:col-span-6 lg:col-span-3 glass-card rounded-xl p-6 flex flex-col justify-between relative overflow-hidden ${avgScore >= 80 ? 'bg-success-subtle/5' : (avgScore > 50 ? 'bg-warning-subtle/5' : 'bg-critical-subtle/5')} cursor-default`}>
+          <div className="dashboard-grid mb-6 sm:mb-8">
+            <div className={`col-span-12 sm:col-span-6 lg:col-span-3 glass-card rounded-xl p-4 sm:p-6 flex flex-col justify-between relative overflow-hidden ${avgScore >= 80 ? 'bg-success-subtle/5' : (avgScore > 50 ? 'bg-warning-subtle/5' : 'bg-critical-subtle/5')} cursor-default`}>
               <div>
-                <h3 className="text-on-surface-variant font-medium text-sm flex items-center gap-2 mb-4">
-                  <Shield className={avgScore >= 80 ? "text-success" : (avgScore > 50 ? "text-warning" : "text-critical")} size={18} />
+                <h3 className="text-on-surface-variant font-medium text-xs sm:text-sm flex items-center gap-2 mb-3 sm:mb-4">
+                  <Shield className={`w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0 ${avgScore >= 80 ? "text-success" : (avgScore > 50 ? "text-warning" : "text-critical")}`} />
                   Security Score
                 </h3>
                 <Tooltip content={`Average security score across ${repos.length} repositories`}>
-                  <div className="flex items-end gap-3 cursor-help">
-                    <span className="font-display-lg text-4xl lg:text-[48px] font-bold text-on-surface leading-none">{avgScore}</span>
-                    <span className="text-on-surface-variant text-sm mb-1">/100</span>
+                  <div className="flex items-end gap-2 sm:gap-3 cursor-help">
+                    <span className="font-display-lg text-3xl sm:text-4xl lg:text-[44px] font-bold text-on-surface leading-none">{avgScore}</span>
+                    <span className="text-on-surface-variant text-xs sm:text-sm mb-0.5 sm:mb-1">/100</span>
                   </div>
                 </Tooltip>
               </div>
-              <div className="mt-6">
+              <div className="mt-4 sm:mt-6">
                 <Tooltip content="Organization-wide average security posture">
                   <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden cursor-help">
                     <div
@@ -262,21 +262,21 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
                   </div>
                 </Tooltip>
                 <p className={`${avgScore >= 80 ? 'text-success' : (avgScore > 50 ? 'text-warning' : 'text-critical')} text-xs mt-2 font-medium flex items-center gap-1`}>
-                  <TrendingUp size={14} />
+                  <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                   {avgScore >= 80 ? 'Looking healthy' : 'Action required'}
                 </p>
               </div>
             </div>
 
-            <div className="col-span-12 md:col-span-6 lg:col-span-3 glass-card rounded-xl p-6 flex flex-col justify-between cursor-default">
-              <h3 className="text-on-surface-variant font-medium text-sm flex items-center gap-2 mb-4">
-                <Radar className="text-primary" size={18} />
+            <div className="col-span-12 sm:col-span-6 lg:col-span-3 glass-card rounded-xl p-4 sm:p-6 flex flex-col justify-between cursor-default">
+              <h3 className="text-on-surface-variant font-medium text-xs sm:text-sm flex items-center gap-2 mb-3 sm:mb-4">
+                <Radar className="text-primary w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
                 Active Scans
               </h3>
               <Tooltip content="Active background & live scans">
                 <div className="cursor-help">
-                  <span className="font-display-lg text-4xl lg:text-[40px] font-bold text-on-surface leading-none">{scanningCount}</span>
-                  <div className="flex items-center gap-2 mt-4">
+                  <span className="font-display-lg text-3xl sm:text-4xl lg:text-[40px] font-bold text-on-surface leading-none">{scanningCount}</span>
+                  <div className="flex items-center gap-2 mt-3 sm:mt-4">
                     {scanningCount > 0 ? (
                       <>
                         <span className="relative flex h-2 w-2">
@@ -293,16 +293,16 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
               </Tooltip>
             </div>
 
-            <div className="col-span-12 md:col-span-6 lg:col-span-3 glass-card rounded-xl p-6 flex flex-col justify-between border-l-4 border-l-error shadow-critical-glow cursor-default">
-              <h3 className="text-on-surface-variant font-medium text-sm flex items-center gap-2 mb-4">
-                <AlertTriangle className="text-critical" size={18} />
+            <div className="col-span-12 sm:col-span-6 lg:col-span-3 glass-card rounded-xl p-4 sm:p-6 flex flex-col justify-between border-l-4 border-l-error shadow-critical-glow cursor-default">
+              <h3 className="text-on-surface-variant font-medium text-xs sm:text-sm flex items-center gap-2 mb-3 sm:mb-4">
+                <AlertTriangle className="text-critical w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
                 Critical Findings
               </h3>
               <div>
                 <div className="flex items-end gap-3">
-                  <span className="font-display-lg text-4xl lg:text-[40px] font-bold text-critical leading-none">{totalCritical}</span>
+                  <span className="font-display-lg text-3xl sm:text-4xl lg:text-[40px] font-bold text-critical leading-none">{totalCritical}</span>
                 </div>
-                <div className="mt-4 flex gap-2 flex-wrap">
+                <div className="mt-3 sm:mt-4 flex gap-2 flex-wrap">
                   {repos.filter(r => r.findings?.crit > 0).slice(0, 3).map(repo => (
                     <Tooltip key={repo.id} content={`${repo.findings.crit} critical findings in ${repo.name}`}>
                       <span
@@ -318,16 +318,16 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
               </div>
             </div>
 
-            <div className="col-span-12 md:col-span-6 lg:col-span-3 glass-card rounded-xl p-6 flex flex-col justify-between cursor-default">
-              <h3 className="text-on-surface-variant font-medium text-sm flex items-center gap-2 mb-4">
-                <Puzzle className="text-warning" size={18} />
+            <div className="col-span-12 sm:col-span-6 lg:col-span-3 glass-card rounded-xl p-4 sm:p-6 flex flex-col justify-between cursor-default">
+              <h3 className="text-on-surface-variant font-medium text-xs sm:text-sm flex items-center gap-2 mb-3 sm:mb-4">
+                <Puzzle className="text-warning w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
                 Dependency & Secret Risks
               </h3>
               <div>
                 <div className="flex items-end gap-3">
-                  <span className="font-display-lg text-4xl lg:text-[40px] font-bold text-warning leading-none">{totalHigh + totalSecrets}</span>
+                  <span className="font-display-lg text-3xl sm:text-4xl lg:text-[40px] font-bold text-warning leading-none">{totalHigh + totalSecrets}</span>
                 </div>
-                <div className="mt-4">
+                <div className="mt-3 sm:mt-4">
                   <div className="flex justify-between text-xs text-on-surface-variant mb-1">
                     <span>High: {totalHigh}</span>
                     <span>Secrets: {totalSecrets}</span>
@@ -454,13 +454,13 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
                   View Full Report
                 </button>
               </div>
-              <div className="w-full h-[240px]">
+              <div className="w-full h-[220px] sm:h-[240px]">
                 {topRiskyRepos.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={topRiskyRepos} layout="vertical" margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+                    <BarChart data={topRiskyRepos} layout="vertical" margin={{ top: 5, right: 16, left: 0, bottom: 5 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="var(--color-outline-variant)" strokeOpacity={0.3} horizontal={true} vertical={false} />
-                      <XAxis type="number" stroke="var(--color-on-surface-variant)" fontSize={12} tickLine={false} axisLine={false} />
-                      <YAxis dataKey="name" type="category" stroke="var(--color-on-surface-variant)" fontSize={12} tickLine={false} axisLine={false} width={140} />
+                      <XAxis type="number" stroke="var(--color-on-surface-variant)" fontSize={11} tickLine={false} axisLine={false} />
+                      <YAxis dataKey="name" type="category" stroke="var(--color-on-surface-variant)" fontSize={11} tickLine={false} axisLine={false} width={96} />
                       <RechartsTooltip
                         cursor={{ fill: 'var(--color-surface-variant)', opacity: 0.2 }}
                         contentStyle={{ backgroundColor: 'var(--color-surface-container-highest)', borderColor: 'var(--color-outline-variant)', borderRadius: '8px', color: 'var(--color-on-surface)' }}

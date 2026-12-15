@@ -83,17 +83,17 @@ export default function NotificationCenter() {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-variant/50 transition-colors cursor-pointer"
+        className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-variant/50 transition-colors cursor-pointer"
         title="Notifications"
       >
-        <Bell size={18} />
+        <Bell className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-error rounded-full border-2 border-surface animate-pulse shadow-critical-glow"></span>
+          <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-2 h-2 sm:w-2.5 sm:h-2.5 bg-error rounded-full border-2 border-surface animate-pulse shadow-critical-glow"></span>
         )}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-32px)] sm:max-w-none max-h-96 bg-surface-container-highest border border-outline-variant/30 rounded-xl shadow-2xl overflow-hidden flex flex-col z-50 animate-view-in">
+        <div className="absolute -right-14 sm:right-0 mt-2 w-[min(320px,calc(100vw-24px))] max-h-96 bg-surface-container-highest border border-outline-variant/30 rounded-xl shadow-2xl overflow-hidden flex flex-col z-50 animate-view-in">
           <div className="p-4 border-b border-outline-variant/20 flex justify-between items-center bg-surface-container">
             <h3 className="font-title-md font-semibold text-on-surface">Notifications</h3>
             {unreadCount > 0 && (

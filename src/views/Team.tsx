@@ -89,43 +89,43 @@ export default function Team() {
   };
 
   return (
-    <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-5xl mx-auto">
-      <div className="flex flex-wrap gap-4 items-center justify-between mb-8 mt-2">
+    <div className="py-4 sm:py-6 px-3.5 sm:px-6 md:px-8 w-full h-full flex flex-col max-w-5xl mx-auto">
+      <div className="flex flex-wrap gap-3 sm:gap-4 items-center justify-between mb-6 sm:mb-8 mt-1 sm:mt-2">
         <div>
-          <h2 className="font-headline-lg text-headline-lg text-on-surface font-bold flex items-center gap-3">
-            <Users className="text-primary" size={32} />
-            Team Management
-            <span className="text-xs font-medium bg-surface-variant px-3 py-1 rounded-full text-on-surface-variant border border-outline-variant/30">
+          <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface font-bold flex items-center gap-2.5 sm:gap-3 flex-wrap">
+            <Users className="text-primary w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8 shrink-0" />
+            <span>Team Management</span>
+            <span className="text-[11px] sm:text-xs font-medium bg-surface-variant px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-on-surface-variant border border-outline-variant/30">
               {user?.name ? `${user.name.split(' ')[0]}'s Org` : 'Workspace'}
             </span>
           </h2>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-1">Manage workspace members, roles, and access permissions.</p>
+          <p className="font-body-lg text-sm sm:text-base md:text-body-lg text-on-surface-variant mt-1">Manage workspace members, roles, and access permissions.</p>
         </div>
         <button
           onClick={() => setIsInviteOpen(true)}
-          className="bg-primary-container text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary-container/90 transition-colors cursor-pointer flex items-center gap-2 shadow-[0_0_10px_rgba(37,99,235,0.2)]"
+          className="bg-primary-container text-white px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium hover:bg-primary-container/90 transition-colors cursor-pointer flex items-center gap-2 shadow-[0_0_10px_rgba(37,99,235,0.2)]"
         >
-          <UserPlus size={18} /> Invite Member
+          <UserPlus className="w-4 h-4 shrink-0" /> Invite Member
         </button>
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center p-12">
-          <Loader2 size={32} className="animate-spin text-primary" />
+          <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 animate-spin text-primary" />
         </div>
       ) : (
         <div className="glass-panel rounded-xl flex flex-col overflow-hidden shadow-lg border border-outline-variant/30">
-          <div className="p-4 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest/30">
-            <div className="flex items-center gap-4">
-              <div className="text-sm font-medium text-on-surface">{members.length} Member{members.length !== 1 && 's'}</div>
-              <div className="text-sm text-on-surface-variant flex items-center gap-1">
-                <Shield size={14} className="text-secondary" /> Unlimited Seats (Enterprise)
+          <div className="p-3.5 sm:p-4 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest/30">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-4">
+              <div className="text-xs sm:text-sm font-medium text-on-surface">{members.length} Member{members.length !== 1 && 's'}</div>
+              <div className="text-xs sm:text-sm text-on-surface-variant flex items-center gap-1">
+                <Shield className="w-3.5 h-3.5 text-secondary shrink-0" /> Unlimited Seats (Enterprise)
               </div>
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[540px]">
               <thead>
                 <tr className="border-b border-outline-variant/30 bg-surface-container-highest/20 text-xs uppercase font-label-caps tracking-wider text-on-surface-variant">
                   <th className="p-4 font-medium">User</th>

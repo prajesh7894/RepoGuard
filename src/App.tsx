@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 
+import { LayoutDashboard, FolderGit2, ScanSearch, Key, Brain } from 'lucide-react';
 import { View } from './types';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
@@ -155,7 +156,7 @@ function MainApp() {
   const showChrome = !AUTH_CHROME_HIDDEN.includes(currentView);
 
   return (
-    <div className="h-screen overflow-hidden bg-background flex">
+    <div className="h-[100dvh] overflow-hidden bg-background flex">
       {showChrome && (
         <Sidebar
           currentView={currentView}
@@ -178,7 +179,7 @@ function MainApp() {
           />
         )}
 
-        <div key={currentView} className="w-full min-h-full flex flex-col animate-view-in">
+        <div key={currentView} className={`w-full min-h-full flex flex-col animate-view-in ${showChrome && user ? 'pb-20 md:pb-0' : ''}`}>
           <Suspense fallback={<ViewLoader />}>
             {currentView === 'landing' && <Landing setView={handleSetView} />}
             {currentView === 'login' && <Login setView={handleSetView} />}
@@ -215,6 +216,54 @@ function MainApp() {
         onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
       />
       <ToastContainer />
+
+      {showChrome && user && (
+        <nav
+          aria-label="Mobile quick navigation"
+          className="md:hidden fixed bottom-2.5 left-3 right-3 z-40 glass-panel rounded-2xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.55)] px-2 py-1.5 flex items-center justify-around"
+        >
+          {[
+            { view: 'dashboard' as View, label: 'Home', icon: LayoutDashboard, activeColor: 'text-blue-400' },
+            { view: 'repositories' as View, label: 'Repos', icon: FolderGit2, activeColor: 'text-indigo-400' },
+            { view: 'new_scan' as View, label: 'Scan', icon: ScanSearch, activeColor: 'text-emerald-400', primary: true },
+            { view: 'secret_scanner' as View, label: 'Secrets', icon: Key, activeColor: 'text-amber-400' },
+            { view: 'ai_security_review' as View, label: 'AI Audit', icon: Brain, activeColor: 'text-purple-400' },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = currentView === item.view;
+            if (item.primary) {
+              return (
+                <button
+                  key={item.view}
+                  type="button"
+                  onClick={() => handleSetView(item.view)}
+                  className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                    active
+                      ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30'
+                      : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="text-[10px] font-bold leading-none">{item.label}</span>
+                </button>
+              );
+            }
+            return (
+              <button
+                key={item.view}
+                type="button"
+                onClick={() => handleSetView(item.view)}
+                className={`flex flex-col items-center justify-center gap-0.5 px-2.5 py-1.5 rounded-xl transition-colors cursor-pointer ${
+                  active ? `${item.activeColor} bg-white/[0.06]` : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="text-[10px] font-medium leading-none">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
