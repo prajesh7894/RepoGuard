@@ -212,14 +212,14 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
         onClick={() => handleNavigate(item.view)}
         className={`group relative w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm transition-all duration-200 border ${
           isActive
-            ? 'bg-gradient-to-r from-primary/18 via-primary/8 to-transparent border-primary/30 text-on-surface font-semibold shadow-sm'
-            : 'border-transparent text-on-surface-variant hover:bg-surface-variant/45 hover:text-on-surface font-medium'
+            ? 'bg-gradient-to-r from-blue-500/15 via-blue-500/5 to-transparent border-blue-500/30 text-white font-semibold shadow-sm'
+            : 'border-transparent text-slate-300 hover:bg-white/[0.04] hover:text-white font-medium'
         }`}
       >
         {isActive && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-primary shadow-[0_0_10px_rgba(99,102,241,0.85)]"
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r-full bg-blue-500 shadow-[0_0_10px_rgba(59,130,246,0.85)]"
           />
         )}
         <span
@@ -260,19 +260,19 @@ export default function Sidebar({ currentView, setView, isOpen, onClose }: Sideb
         } md:translate-x-0`}
       >
         {/* Brand Header */}
-        <div className="px-5 pb-4 mb-2 border-b border-outline-variant/15 flex items-center justify-between">
+        <div className="px-5 pb-4 mb-2 border-b border-white/[0.07] flex items-center justify-between">
           <div
             className="flex items-center gap-3 cursor-pointer group"
             onClick={() => handleNavigate('landing')}
           >
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary via-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-primary/25 ring-1 ring-white/15 group-hover:scale-105 transition-transform">
-              <ShieldCheck className="text-white" size={22} />
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-b from-blue-600 to-blue-700 flex items-center justify-center shadow-[0_4px_14px_rgba(37,99,235,0.4)] ring-1 ring-white/20 group-hover:brightness-110 transition-all">
+              <ShieldCheck className="text-white" size={19} strokeWidth={2.25} />
             </div>
-            <div>
-              <h1 className="font-display-lg text-title-md font-bold text-on-surface truncate tracking-tight">
-                Repo<span className="text-primary">Guard</span>
+            <div className="min-w-0">
+              <h1 className="text-[17px] font-bold text-white truncate tracking-tight leading-tight">
+                RepoGuard
               </h1>
-              <p className="font-body-sm text-[10px] text-on-surface-variant uppercase tracking-wider font-semibold">
+              <p className="text-[10px] text-cyan-400/85 uppercase tracking-[0.14em] font-semibold mt-0.5">
                 Enterprise Security
               </p>
             </div>
