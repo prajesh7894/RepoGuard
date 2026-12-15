@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Send, Bot, User, Loader2 } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { X, Send, Bot, User, Loader2, GitPullRequest } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -31,20 +31,20 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen && finding && messages.length === 0) {
+    if (isOpen && finding) {
       setMessages([{
         role: 'model',
-        text: `Hello! I'm your AI Security Architect. I see you're looking at a **${finding.type}** vulnerability in \`${finding.file}\` on line ${finding.line}.\n\nHow can I help you? You can ask me to explain it, or click the **Auto-Fix (PR)** button above to automatically generate a fix.`
+        text: `Hello! I'm your AI Security Architect. I see you're looking at a **${finding.type}** finding in \`${finding.file}\` on line ${finding.line}.\n\nHow can I help you? You can ask me to explain it, or click **Auto-Fix (PR)** above to automatically generate a remediation Pull Request.`
       }]);
     }
-  }, [isOpen, finding]);
+  }, [isOpen, finding?.file, finding?.line, finding?.type]);
 
   useEffect(() => {
     endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   const handleSend = async (text: string) => {
-    if (!text.trim()) return;
+    if (!text.trim() || isLoading) return;
 
     const userMessage: Message = { role: 'user', text };
     const currentHistory = [...messages];
@@ -73,20 +73,22 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
       setMessages(prev => [...prev, { role: 'model', text: data.response }]);
     } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { role: 'model', text: 'Sorry, I encountered an error. Please try again.' }]);
+      setMessages(prev => [...prev, { role: 'model', text: 'Sorry, I encountered an error contacting Gemini AI. Please try again.' }]);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleAutoFix = async () => {
-    if (!finding) return;
+    if (!finding || isFixing) return;
     setIsFixing(true);
-    
-    // Add optimistic message
-    setMessages(prev => [...prev, { role: 'user', text: "Generate a patch and open a Pull Request to fix this automatically." }]);
-    setMessages(prev => [...prev, { role: 'model', text: "Working on it... Generating patch and connecting to GitHub..." }]);
-    
+
+    setMessages(prev => [
+      ...prev,
+      { role: 'user', text: "Generate a patch and open a Pull Request to fix this automatically." },
+      { role: 'model', text: "Working on it... Generating patch and connecting to GitHub..." }
+    ]);
+
     try {
       const response = await fetch('/api/remediate/pr', {
         method: 'POST',
@@ -94,22 +96,21 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         },
-        body: JSON.stringify({ finding, repo_url: finding.repoUrl })
+        body: JSON.stringify({ finding, repo_url: finding.repoUrl || '' })
       });
 
       if (!response.ok) {
         if (response.status === 401) {
-           setMessages(prev => [...prev, { role: 'model', text: "⚠️ You need to link your GitHub account first. Please go to the Repositories page and click 'Sync with GitHub'." }]);
-           setIsFixing(false);
-           return;
+          setMessages(prev => [...prev, { role: 'model', text: "⚠️ You need to link your GitHub account first. Please go to Repositories or Settings and click 'Sync GitHub'." }]);
+          return;
         }
         throw new Error('Failed to create PR');
       }
 
       const data = await response.json();
-      setMessages(prev => [...prev, { 
-        role: 'model', 
-        text: `✅ **Success!** I have created a pull request with the fix.\n\n[View Pull Request](${data.url})\n\n**Generated Patch:**\n\`\`\`\n${data.patch}\n\`\`\`` 
+      setMessages(prev => [...prev, {
+        role: 'model',
+        text: `✅ **Success!** I have created a pull request with the fix.\n\n[View Pull Request](${data.url})${data.patch ? `\n\n**Generated Patch:**\n\`\`\`\n${data.patch}\n\`\`\`` : ''}`
       }]);
     } catch (error) {
       console.error(error);
@@ -123,16 +124,9 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
-      <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
-      
-      {/* Chat Panel */}
-      <div className="relative w-full max-w-md h-full bg-[#0a0a0f]/95 border-l border-emerald-500/20 shadow-2xl shadow-emerald-500/10 flex flex-col transform transition-transform duration-300">
-        
-        {/* Header */}
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="relative w-full max-w-md h-full bg-[#0a0a0f]/95 border-l border-emerald-500/20 shadow-2xl shadow-emerald-500/10 flex flex-col animate-view-in">
         <div className="flex items-center justify-between p-4 border-b border-emerald-500/20 bg-emerald-500/5">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center border border-emerald-500/30">
@@ -140,33 +134,32 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
             </div>
             <div>
               <h3 className="font-semibold text-white">AI Security Architect</h3>
-              <p className="text-xs text-emerald-400/80">RepoGuard Advanced Interactivity</p>
+              <p className="text-xs text-emerald-400/80">RepoGuard Remediation Assistant</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={handleAutoFix}
               disabled={isFixing}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2ea043] hover:bg-[#2c974b] text-white text-xs font-medium rounded-md transition-colors shadow-lg disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#2ea043] hover:bg-[#2c974b] text-white text-xs font-medium rounded-md transition-colors shadow-lg disabled:opacity-50 cursor-pointer"
             >
-              {isFixing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <div className="i-lucide-github" style={{width: 14, height: 14}}></div>}
+              {isFixing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <GitPullRequest className="w-3.5 h-3.5" />}
               {isFixing ? 'Fixing...' : 'Auto-Fix (PR)'}
             </button>
-            <button 
+            <button
               onClick={onClose}
-              className="p-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors"
+              className="p-2 rounded-lg hover:bg-white/5 text-slate-400 hover:text-white transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Messages */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {messages.map((msg, idx) => (
             <div key={idx} className={`flex gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
               <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center border ${
-                msg.role === 'user' 
+                msg.role === 'user'
                   ? 'bg-blue-500/20 border-blue-500/30 text-blue-400'
                   : 'bg-emerald-500/20 border-emerald-500/30 text-emerald-400'
               }`}>
@@ -180,8 +173,8 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
                 <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:p-0 prose-a:text-emerald-400 text-sm">
                   <ReactMarkdown
                     components={{
-                      code({node, inline, className, children, ...props}: any) {
-                        const match = /language-(\w+)/.exec(className || '')
+                      code({ node, inline, className, children, ...props }: any) {
+                        const match = /language-(\w+)/.exec(className || '');
                         return !inline && match ? (
                           <SyntaxHighlighter
                             {...props}
@@ -195,7 +188,7 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
                           <code {...props} className="bg-black/30 px-1.5 py-0.5 rounded text-emerald-300 font-mono text-xs">
                             {children}
                           </code>
-                        )
+                        );
                       }
                     }}
                   >
@@ -219,9 +212,8 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
           <div ref={endOfMessagesRef} />
         </div>
 
-        {/* Input */}
         <div className="p-4 border-t border-emerald-500/20 bg-[#0a0a0f]">
-          <form 
+          <form
             onSubmit={(e) => { e.preventDefault(); handleSend(input); }}
             className="flex gap-2"
           >
@@ -236,7 +228,7 @@ export function AIChatPanel({ isOpen, onClose, finding }: Props) {
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="w-12 shrink-0 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:hover:bg-emerald-500 rounded-xl flex items-center justify-center transition-colors"
+              className="w-12 shrink-0 bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 disabled:hover:bg-emerald-500 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
             >
               <Send className="w-5 h-5 text-white" />
             </button>

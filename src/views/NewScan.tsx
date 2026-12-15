@@ -1,14 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
-import { Package, Link as LinkIcon, Lock, Unlock, Network, Brain, History, Check, Info, Rocket, FolderCode, CheckCircle2, XCircle, Terminal } from 'lucide-react';
+import { Package, Link as LinkIcon, Lock, Unlock, Network, Brain, History, Check, Info, Rocket, FolderCode, CheckCircle2, XCircle, Terminal, RotateCcw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { View } from '../types';
+
+function normalizeUrl(url: string) {
+  return url.trim().replace(/\/+$/, '').replace(/\.git$/i, '').toLowerCase();
+}
 
 export default function NewScan({ setView }: { setView?: (view: View) => void }) {
   const [currentStep, setCurrentStep] = useState(1);
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
   const [scanLogs, setScanLogs] = useState<string[]>([]);
+  const [scanError, setScanError] = useState<string | null>(null);
   const [repoUrl, setRepoUrl] = useState('');
+  const [urlError, setUrlError] = useState('');
   const { token } = useAuth();
   const [scanModules, setScanModules] = useState({
     secret: true,
@@ -17,17 +23,24 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
     ai: true
   });
   const logsEndRef = useRef<HTMLDivElement>(null);
-  
-  const [repos, setRepos] = useState<any[]>([]);
+
+  const [repos, setRepos] = useState<any[]>(() => {
+    try {
+      const cached = localStorage.getItem('rg_cached_repos');
+      return cached ? JSON.parse(cached) : [];
+    } catch { return []; }
+  });
 
   useEffect(() => {
     if (token) {
       fetch('/api/repos', {
         headers: { 'Authorization': `Bearer ${token}` }
       })
-      .then(res => res.json())
-      .then(data => setRepos(Array.isArray(data) ? data : []))
-      .catch(err => console.error("Failed to fetch repos", err));
+        .then(res => res.json())
+        .then(data => {
+          if (Array.isArray(data)) setRepos(data);
+        })
+        .catch(err => console.error("Failed to fetch repos", err));
     }
   }, [token]);
 
@@ -41,49 +54,63 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
 
   useEffect(() => {
     if (!isScanning) return;
-    
-    // Clear previous logs
+
     setScanLogs([]);
-    setScanProgress(5); // Initial progress
-    
-    let url = repoUrl;
+    setScanError(null);
+    setScanProgress(5);
+
+    const url = repoUrl.trim();
     if (!url) {
-       alert("Please select a repository or enter a URL.");
-       return;
+      setIsScanning(false);
+      return;
     }
 
     let eventSource: EventSource | null = null;
+    let finished = false;
+
+    const timestamp = () => new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     const startScan = async () => {
       try {
-        // 1. Create Repo in DB so it shows up in dashboard
-        const res = await fetch('/api/repos', {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
-          body: JSON.stringify({ url })
-        });
-        const repo = await res.json();
-        
-        // 2. Start stream and pass repoId to save scan results
-        const sseUrl = `/api/scans/stream?url=${encodeURIComponent(url)}&ai=${scanModules.ai}&secret=${scanModules.secret}&dep=${scanModules.dependency}&repoId=${repo.id}`;
+        // Reuse existing repo if URL already connected, otherwise create once
+        const normTarget = normalizeUrl(url);
+        let repo = repos.find(r => normalizeUrl(r.url || '') === normTarget);
+
+        if (!repo) {
+          const res = await fetch('/api/repos', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({ url })
+          });
+          if (!res.ok) throw new Error('Failed to register repository');
+          repo = await res.json();
+        }
+
+        const sseUrl = `/api/scans/stream?url=${encodeURIComponent(url)}&ai=${scanModules.ai}&secret=${scanModules.secret}&dep=${scanModules.dependency}&history=${scanModules.history}&repoId=${repo.id}&token=${encodeURIComponent(token || '')}`;
         eventSource = new EventSource(sseUrl);
 
         eventSource.onmessage = (e) => {
           try {
             const data = JSON.parse(e.data);
             if (data.type === 'log') {
-              setScanLogs(prev => [...prev, `[${new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' })}] > ${data.message}`]);
-              setScanProgress(prev => Math.min(prev + 5, 95)); // Fake progress until done
+              setScanLogs(prev => [...prev, `[${timestamp()}] > ${data.message}`]);
+              setScanProgress(prev => Math.min(prev + 12, 92));
             } else if (data.type === 'done') {
+              finished = true;
               setScanProgress(100);
-              setScanLogs(prev => [...prev, `[${new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' })}] > Scan finished. Found ${data.findings.length} issues.`]);
+              setScanLogs(prev => [...prev, `[${timestamp()}] > Scan finished. Found ${data.findings.length} issues. Score: ${data.score}/100.`]);
               eventSource?.close();
+              window.dispatchEvent(new CustomEvent('scan_update', {
+                detail: { type: 'SCAN_COMPLETED', repoId: repo.id, score: data.score, critical: 0, high: 0 }
+              }));
             } else if (data.type === 'error') {
+              finished = true;
+              setScanError(data.message);
               setScanProgress(100);
-              setScanLogs(prev => [...prev, `[${new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' })}] > [FATAL ERROR] ${data.message}`]);
+              setScanLogs(prev => [...prev, `[${timestamp()}] > [FATAL ERROR] ${data.message}`]);
               eventSource?.close();
             }
           } catch (err) {
@@ -91,14 +118,18 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
           }
         };
 
-        eventSource.onerror = (err) => {
-          console.error('EventSource failed:', err);
+        eventSource.onerror = () => {
+          if (!finished) {
+            setScanError('Connection to scanner stream lost.');
+            setScanLogs(prev => [...prev, `[${timestamp()}] > [ERROR] Connection lost while scanning. Check URL or try again.`]);
+            setScanProgress(100);
+          }
           eventSource?.close();
-          setScanProgress(100);
         };
-      } catch (err) {
+      } catch (err: any) {
         console.error('Failed to initiate scan', err);
-        setScanLogs(prev => [...prev, `[${new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' })}] > [FATAL ERROR] Failed to connect to server.`]);
+        setScanError(err.message || 'Failed to connect to server.');
+        setScanLogs(prev => [...prev, `[${timestamp()}] > [FATAL ERROR] ${err.message || 'Failed to connect to server.'}`]);
         setScanProgress(100);
       }
     };
@@ -106,22 +137,49 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
     startScan();
 
     return () => {
-      if (eventSource) {
-        eventSource.close();
-      }
+      finished = true;
+      eventSource?.close();
     };
-  }, [isScanning, repoUrl]);
+  }, [isScanning]);
 
   const nextStep = () => {
+    if (currentStep === 1 && !repoUrl.trim()) {
+      setUrlError('Please select a repository or enter a Git repository URL.');
+      return;
+    }
+    setUrlError('');
     if (currentStep < totalSteps) setCurrentStep(prev => prev + 1);
   };
 
   const prevStep = () => {
+    setUrlError('');
     if (currentStep > 1) setCurrentStep(prev => prev - 1);
   };
 
   const goToStep = (step: number) => {
+    if (isScanning) return;
+    if (step > 1 && !repoUrl.trim()) {
+      setUrlError('Please select a repository or enter a Git repository URL.');
+      return;
+    }
     if (step <= currentStep || step === currentStep + 1) setCurrentStep(step);
+  };
+
+  const handleLaunchScan = () => {
+    if (!repoUrl.trim()) {
+      setUrlError('Please provide a valid Git repository URL.');
+      setCurrentStep(1);
+      return;
+    }
+    setIsScanning(true);
+  };
+
+  const handleReset = () => {
+    setIsScanning(false);
+    setScanProgress(0);
+    setScanLogs([]);
+    setScanError(null);
+    setCurrentStep(1);
   };
 
   const progressWidth = currentStep === 1 ? '15%' : currentStep === 2 ? '50%' : '100%';
@@ -129,7 +187,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
   return (
     <div className="py-6 px-4 md:px-8 w-full flex flex-col min-h-screen">
       <div className="max-w-4xl w-full mx-auto flex-1 flex flex-col">
-        
+
         <div className="mb-8 mt-2">
           <h2 className="font-headline-lg text-headline-lg-mobile md:text-headline-lg font-semibold text-on-surface mb-2">Initiate Security Scan</h2>
           <p className="font-body-lg text-body-lg text-on-surface-variant">Configure and launch a comprehensive security analysis for your codebase.</p>
@@ -146,7 +204,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
             ].map(step => {
               const isCompleted = step.id < currentStep;
               const isActive = step.id === currentStep;
-              
+
               return (
                 <li key={step.id} className="flex flex-col items-center gap-2 cursor-pointer" onClick={() => goToStep(step.id)}>
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold font-title-md transition-colors border-4 border-background shadow-[0_0_0_2px_rgba(255,255,255,0.1)] ${isCompleted || isActive ? 'bg-primary text-background' : 'bg-surface-container-highest text-on-surface-variant'}`}>
@@ -165,11 +223,16 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
           {!isScanning ? (
             <>
               {currentStep === 1 && (
-                <div className="flex-1 flex flex-col animate-fade-in-up">
+                <div className="flex-1 flex flex-col">
                   <h3 className="font-title-md text-title-md font-medium text-on-surface mb-6">Select Repository to Scan</h3>
+                  {urlError && (
+                    <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                      {urlError}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                    
-                    <div className="surface-1 rounded-lg p-5 hover:border-primary/50 transition-colors cursor-pointer group">
+
+                    <div className="surface-1 rounded-lg p-5 hover:border-primary/50 transition-colors">
                       <div className="flex items-center gap-3 mb-4">
                         <Package className="text-secondary" size={24} />
                         <h4 className="font-body-lg font-medium">Connected Repositories</h4>
@@ -177,37 +240,50 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                       <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">Choose from repositories already linked to your RepoGuard workspace.</p>
                       <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                         {repos.length === 0 ? (
-                          <div className="text-sm text-on-surface-variant p-2">No connected repositories yet.</div>
+                          <div className="text-sm text-on-surface-variant p-2">No connected repositories yet. Enter an external URL on the right.</div>
                         ) : (
                           repos.map(repo => (
-                            <label key={repo.id} className="flex items-center p-3 rounded bg-surface-container-lowest border border-outline-variant/20 cursor-pointer hover:bg-surface-variant/30">
-                              <input className="form-radio text-primary bg-transparent border-outline-variant mr-3 focus:ring-primary focus:ring-offset-0" name="repo_select" type="radio" onChange={() => setRepoUrl(repo.url)} />
-                              <div className="flex-1">
-                                <div className="font-code-sm text-code-sm font-medium truncate max-w-[200px]">{repo.name}</div>
-                                <div className="text-[11px] text-on-surface-variant truncate max-w-[200px]">{repo.url}</div>
+                            <label key={repo.id} className={`flex items-center p-3 rounded border cursor-pointer transition-colors ${repoUrl === repo.url ? 'bg-primary/10 border-primary/50' : 'bg-surface-container-lowest border-outline-variant/20 hover:bg-surface-variant/30'}`}>
+                              <input
+                                className="form-radio text-primary bg-transparent border-outline-variant mr-3 focus:ring-primary focus:ring-offset-0"
+                                name="repo_select"
+                                type="radio"
+                                checked={repoUrl === repo.url}
+                                onChange={() => { setRepoUrl(repo.url); setUrlError(''); }}
+                              />
+                              <div className="flex-1 min-w-0">
+                                <div className="font-code-sm text-code-sm font-medium truncate">{repo.name}</div>
+                                <div className="text-[11px] text-on-surface-variant truncate">{repo.url}</div>
                               </div>
-                              {repo.visibility === 'Private' ? <Lock className="text-outline-variant shrink-0" size={14} /> : <Unlock className="text-outline-variant shrink-0" size={14} />}
+                              {repo.visibility === 'Private' ? <Lock className="text-outline-variant shrink-0 ml-2" size={14} /> : <Unlock className="text-outline-variant shrink-0 ml-2" size={14} />}
                             </label>
                           ))
                         )}
                       </div>
                     </div>
 
-                    <div className="surface-1 rounded-lg p-5 hover:border-primary/50 transition-colors">
+                    <div className="surface-1 rounded-lg p-5 hover:border-primary/50 transition-colors flex flex-col">
                       <div className="flex items-center gap-3 mb-4">
                         <LinkIcon className="text-secondary" size={24} />
                         <h4 className="font-body-lg font-medium">External URL</h4>
                       </div>
-                      <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">Provide a direct Git URL. Public repositories or pre-authenticated URLs only.</p>
+                      <p className="font-body-sm text-body-sm text-on-surface-variant mb-4">Provide a direct public Git URL (e.g. from GitHub).</p>
                       <div className="mt-auto">
                         <label className="block font-label-caps text-label-caps text-on-surface-variant mb-2">Git Repository URL</label>
-                        <input 
-                          className="w-full bg-surface-container-lowest/50 border border-outline-variant/30 rounded p-3 font-code-sm text-code-sm text-on-surface input-glow focus:outline-none" 
-                          placeholder="https://github.com/OWASP/NodeGoat.git" 
-                          type="text" 
+                        <input
+                          className="w-full bg-surface-container-lowest/50 border border-outline-variant/30 rounded p-3 font-code-sm text-code-sm text-on-surface input-glow focus:outline-none"
+                          placeholder="https://github.com/OWASP/NodeGoat.git"
+                          type="text"
                           value={repoUrl}
-                          onChange={(e) => setRepoUrl(e.target.value)}
+                          onChange={(e) => { setRepoUrl(e.target.value); setUrlError(''); }}
                         />
+                        <button
+                          type="button"
+                          onClick={() => { setRepoUrl('https://github.com/OWASP/NodeGoat.git'); setUrlError(''); }}
+                          className="mt-2 text-xs text-primary hover:underline cursor-pointer"
+                        >
+                          Use demo repo (OWASP/NodeGoat)
+                        </button>
                       </div>
                     </div>
 
@@ -216,10 +292,10 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
               )}
 
               {currentStep === 2 && (
-                <div className="flex-1 flex flex-col animate-fade-in-up">
+                <div className="flex-1 flex flex-col">
                   <h3 className="font-title-md text-title-md font-medium text-on-surface mb-2">Configure Scan Modules</h3>
                   <p className="font-body-sm text-body-sm text-on-surface-variant mb-6">Select the security analysis engines to run on the target repository.</p>
-                  
+
                   <div className="space-y-4">
                     <div className="surface-1 rounded-lg p-4 flex items-start justify-between">
                       <div className="flex gap-4">
@@ -231,8 +307,8 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                           <p className="font-body-sm text-on-surface-variant mt-1">Detect hardcoded passwords, API keys, and tokens across the codebase.</p>
                         </div>
                       </div>
-                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2">
-                        <input type="checkbox" name="toggle" id="toggle-secret" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.secret} onChange={(e) => setScanModules({...scanModules, secret: e.target.checked})} />
+                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2 shrink-0">
+                        <input type="checkbox" name="toggle" id="toggle-secret" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.secret} onChange={(e) => setScanModules({ ...scanModules, secret: e.target.checked })} />
                         <label htmlFor="toggle-secret" className="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer"></label>
                       </div>
                     </div>
@@ -247,24 +323,24 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                           <p className="font-body-sm text-on-surface-variant mt-1">Identify known vulnerabilities (CVEs) in open-source dependencies (SCA).</p>
                         </div>
                       </div>
-                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2">
-                        <input type="checkbox" name="toggle" id="toggle-dep" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.dependency} onChange={(e) => setScanModules({...scanModules, dependency: e.target.checked})} />
+                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2 shrink-0">
+                        <input type="checkbox" name="toggle" id="toggle-dep" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.dependency} onChange={(e) => setScanModules({ ...scanModules, dependency: e.target.checked })} />
                         <label htmlFor="toggle-dep" className="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer"></label>
                       </div>
                     </div>
 
-                    <div className="surface-1 rounded-lg p-4 flex items-start justify-between opacity-80">
+                    <div className="surface-1 rounded-lg p-4 flex items-start justify-between">
                       <div className="flex gap-4">
                         <div className="w-10 h-10 rounded bg-tertiary-container/20 flex items-center justify-center text-tertiary mt-1">
                           <History size={20} />
                         </div>
                         <div>
                           <h4 className="font-body-lg font-medium text-on-surface">Deep Git History</h4>
-                          <p className="font-body-sm text-on-surface-variant mt-1">Scan entire commit history for leaked secrets (Increases scan time significantly).</p>
+                          <p className="font-body-sm text-on-surface-variant mt-1">Clone full commit history (slower on large repositories).</p>
                         </div>
                       </div>
-                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2">
-                        <input type="checkbox" name="toggle" id="toggle-history" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.history} onChange={(e) => setScanModules({...scanModules, history: e.target.checked})} />
+                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2 shrink-0">
+                        <input type="checkbox" name="toggle" id="toggle-history" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.history} onChange={(e) => setScanModules({ ...scanModules, history: e.target.checked })} />
                         <label htmlFor="toggle-history" className="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer"></label>
                       </div>
                     </div>
@@ -282,8 +358,8 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                           <p className="font-body-sm text-on-surface-variant mt-1">Utilize LLMs to detect complex logic flaws and zero-day patterns.</p>
                         </div>
                       </div>
-                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2">
-                        <input type="checkbox" name="toggle" id="toggle-ai" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.ai} onChange={(e) => setScanModules({...scanModules, ai: e.target.checked})} />
+                      <div className="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in mt-2 shrink-0">
+                        <input type="checkbox" name="toggle" id="toggle-ai" className="toggle-checkbox absolute block w-6 h-6 rounded-full bg-on-surface border-4 appearance-none cursor-pointer border-surface-variant z-10" checked={scanModules.ai} onChange={(e) => setScanModules({ ...scanModules, ai: e.target.checked })} />
                         <label htmlFor="toggle-ai" className="toggle-label block overflow-hidden h-6 rounded-full bg-surface-variant cursor-pointer"></label>
                       </div>
                     </div>
@@ -292,7 +368,7 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
               )}
 
               {currentStep === 3 && (
-                <div className="flex-1 flex flex-col animate-fade-in-up">
+                <div className="flex-1 flex flex-col">
                   <h3 className="font-title-md text-title-md font-medium text-on-surface mb-6">Review Configuration</h3>
                   <div className="surface-1 rounded-lg p-6 mb-8 flex-1">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -300,27 +376,27 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                         <h4 className="font-label-caps text-label-caps text-on-surface-variant mb-4 uppercase">Target Information</h4>
                         <div className="bg-surface-container-lowest/50 rounded p-4 border border-outline-variant/20 mb-6">
                           <div className="flex items-center gap-3">
-                            <FolderCode className="text-outline" size={24} />
+                            <FolderCode className="text-outline shrink-0" size={24} />
                             <div className="overflow-hidden">
-                              <div className="font-code-sm text-on-surface truncate" title={repoUrl || 'Default (OWASP/NodeGoat)'}>
-                                {repoUrl ? repoUrl.replace('https://github.com/', '').replace('.git', '') : 'OWASP/NodeGoat'}
+                              <div className="font-code-sm text-on-surface truncate" title={repoUrl}>
+                                {repoUrl.replace('https://github.com/', '').replace('.git', '')}
                               </div>
                               <div className="text-xs text-on-surface-variant mt-1">Branch: <span className="font-code-sm">HEAD</span></div>
                             </div>
                           </div>
                         </div>
-                        
+
                         <h4 className="font-label-caps text-label-caps text-on-surface-variant mb-4 uppercase">Scan Profile</h4>
                         <div className="flex flex-wrap gap-2">
                           <span className="px-3 py-1 rounded-full bg-surface-variant text-body-sm text-on-surface border border-outline-variant/30 flex items-center gap-1">
                             <div className="w-2 h-2 rounded-full bg-secondary"></div> High Sensitivity
                           </span>
                           <span className="px-3 py-1 rounded-full bg-surface-variant text-body-sm text-on-surface border border-outline-variant/30">
-                            Default Ignore Rules
+                            {scanModules.history ? 'Full Clone' : 'Fast Shallow Clone'}
                           </span>
                         </div>
                       </div>
-                      
+
                       <div>
                         <h4 className="font-label-caps text-label-caps text-on-surface-variant mb-4 uppercase">Enabled Modules</h4>
                         <ul className="space-y-3">
@@ -341,11 +417,11 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                             AI Security Review
                           </li>
                         </ul>
-                        
+
                         <div className="mt-6 p-4 rounded bg-primary-container/10 border border-primary/20">
                           <div className="flex items-start gap-3">
-                            <Info className="text-primary mt-0.5" size={20} />
-                            <p className="font-body-sm text-on-surface-variant text-sm">Estimated scan time based on repository size and selected modules is <span className="text-on-surface font-medium">approx. 2-3 minutes</span>.</p>
+                            <Info className="text-primary mt-0.5 shrink-0" size={20} />
+                            <p className="font-body-sm text-on-surface-variant text-sm">Shallow scanning completes typically in <span className="text-on-surface font-medium">5-20 seconds</span> depending on repository size.</p>
                           </div>
                         </div>
                       </div>
@@ -353,24 +429,27 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
                   </div>
                 </div>
               )}
-              
+
               <div className="mt-auto pt-6 border-t border-outline-variant/20 flex justify-between items-center">
-                <button 
-                  className={`px-6 py-2 rounded-lg font-title-md text-title-md text-on-surface-variant border border-outline-variant/30 hover:bg-surface-variant/50 transition-colors ${currentStep === 1 ? 'invisible' : ''}`}
+                <button
+                  className={`px-6 py-2 rounded-lg font-title-md text-title-md text-on-surface-variant border border-outline-variant/30 hover:bg-surface-variant/50 transition-colors cursor-pointer ${currentStep === 1 ? 'invisible' : ''}`}
                   onClick={prevStep}
                 >
                   Back
                 </button>
-                
+
                 {currentStep < 3 ? (
-                  <button 
+                  <button
                     className="px-6 py-2 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors cursor-pointer"
                     onClick={nextStep}
                   >
                     Continue
                   </button>
                 ) : (
-                  <button className="px-8 py-3 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors shadow-[0_0_15px_rgba(37,99,235,0.4)] flex items-center gap-2 cursor-pointer" onClick={() => setIsScanning(true)}>
+                  <button
+                    className="px-8 py-3 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors shadow-[0_0_15px_rgba(37,99,235,0.4)] flex items-center gap-2 cursor-pointer"
+                    onClick={handleLaunchScan}
+                  >
                     <Rocket size={20} />
                     Launch Security Scan
                   </button>
@@ -378,43 +457,45 @@ export default function NewScan({ setView }: { setView?: (view: View) => void })
               </div>
             </>
           ) : (
-            <div className="flex-1 flex flex-col animate-fade-in-up h-full">
-               <div className="flex items-center justify-between mb-6">
-                 <h3 className="font-title-md text-title-md font-medium text-on-surface flex items-center gap-2">
-                    <Terminal size={20} className="text-primary" />
-                    Live Scan Progress
-                 </h3>
-                 <span className="font-code-sm text-primary">{Math.round(scanProgress)}%</span>
-              </div>
-              
-              <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden mb-6">
-                <div className="h-full bg-primary transition-all duration-300 ease-out" style={{ width: `${scanProgress}%` }}></div>
+            <div className="flex-1 flex flex-col h-full">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-title-md text-title-md font-medium text-on-surface flex items-center gap-2">
+                  <Terminal size={20} className="text-primary" />
+                  Live Scan Progress
+                </h3>
+                <span className={`font-code-sm ${scanError ? 'text-red-400' : 'text-primary'}`}>{Math.round(scanProgress)}%</span>
               </div>
 
-              <div className="flex-1 code-block rounded-lg p-4 font-code-sm text-sm overflow-y-auto min-h-[300px] flex flex-col gap-2 shadow-inner">
+              <div className="w-full h-2 bg-surface-variant rounded-full overflow-hidden mb-6">
+                <div className={`h-full transition-all duration-300 ease-out ${scanError ? 'bg-red-500' : 'bg-primary'}`} style={{ width: `${scanProgress}%` }}></div>
+              </div>
+
+              <div className="flex-1 code-block rounded-lg p-4 font-code-sm text-sm overflow-y-auto min-h-[300px] max-h-[420px] flex flex-col gap-2 shadow-inner">
                 {scanLogs.map((log, i) => (
-                  <div key={i} className={`
-                    ${log.includes('[WARN]') ? 'text-warning' : ''}
-                    ${log.includes('[ALERT]') ? 'text-critical' : ''}
-                    ${!log.includes('[WARN]') && !log.includes('[ALERT]') ? 'text-on-surface-variant' : ''}
-                  `}>
+                  <div key={i} className={
+                    log.includes('[FATAL ERROR]') || log.includes('[ERROR]')
+                      ? 'text-red-400'
+                      : log.includes('[WARN]')
+                        ? 'text-amber-400'
+                        : 'text-on-surface-variant'
+                  }>
                     {log}
                   </div>
                 ))}
                 <div ref={logsEndRef} />
               </div>
-              
+
               {scanProgress >= 100 && (
-                <div className="mt-6 flex justify-end animate-fade-in-up">
-                  <button 
-                    className="px-6 py-2 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors cursor-pointer" 
-                    onClick={() => {
-                      if (setView) {
-                        setView('repositories');
-                      } else {
-                        window.location.reload();
-                      }
-                    }}
+                <div className="mt-6 flex flex-wrap justify-end gap-3">
+                  <button
+                    className="px-5 py-2 rounded-lg text-sm font-medium border border-outline-variant/40 text-on-surface hover:bg-surface-variant transition-colors cursor-pointer flex items-center gap-2"
+                    onClick={handleReset}
+                  >
+                    <RotateCcw size={16} /> Scan Another
+                  </button>
+                  <button
+                    className="px-6 py-2 rounded-lg font-title-md text-title-md bg-primary-container text-white hover:bg-primary-container/90 transition-colors cursor-pointer"
+                    onClick={() => setView ? setView('repositories') : window.location.reload()}
                   >
                     View Report
                   </button>

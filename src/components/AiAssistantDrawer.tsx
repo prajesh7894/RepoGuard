@@ -1,55 +1,57 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { X, Send, Bot, User, Sparkles } from 'lucide-react';
 import TypewriterText from './TypewriterText';
 
-export default function AiAssistantDrawer({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
-  const [messages, setMessages] = useState<{role: 'user' | 'assistant', text: string}[]>([
+export default function AiAssistantDrawer({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; text: string }[]>([
     { role: 'assistant', text: 'Hello! I am your RepoGuard AI Security Assistant. How can I help you secure your codebase today?' }
   ]);
   const [input, setInput] = useState('');
-
   const [isTyping, setIsTyping] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isTyping]);
 
   const handleSend = async () => {
     if (!input.trim() || isTyping) return;
-    
+
     const userMessage = input;
+    const historySnapshot = [...messages];
     setMessages(prev => [...prev, { role: 'user', text: userMessage }]);
     setInput('');
     setIsTyping(true);
-    
+
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: userMessage,
-          history: messages
+          history: historySnapshot
         })
       });
-      
+
       if (!response.ok) throw new Error('API error');
-      
+
       const data = await response.json();
       setMessages(prev => [...prev, { role: 'assistant', text: data.response }]);
     } catch (error) {
       console.error(error);
-      setMessages(prev => [...prev, { role: 'assistant', text: 'Sorry, I encountered an error. Please try again later.' }]);
+      setMessages(prev => [...prev, { role: 'assistant', text: 'Sorry, I encountered an error reaching the AI engine. Please try again.' }]);
     } finally {
       setIsTyping(false);
     }
   };
 
+  if (!isOpen) return null;
+
   return (
     <>
-      {/* Backdrop */}
-      {isOpen && (
-        <div className="fixed inset-0 bg-background/50 z-[100] backdrop-blur-sm transition-opacity" onClick={onClose} />
-      )}
-      
-      {/* Drawer */}
-      <div className={`fixed top-0 right-0 h-full w-[400px] max-w-[100vw] bg-surface-container-highest border-l border-outline-variant/30 shadow-2xl z-[101] transform transition-transform duration-300 ease-in-out flex flex-col ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-        
+      <div className="fixed inset-0 bg-background/50 z-[100] backdrop-blur-sm transition-opacity" onClick={onClose} />
+
+      <div className="fixed top-0 right-0 h-full w-[400px] max-w-[100vw] bg-surface-container-highest border-l border-outline-variant/30 shadow-2xl z-[101] flex flex-col animate-view-in">
         <div className="flex items-center justify-between p-4 border-b border-outline-variant/30 bg-surface/50 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-primary-container/20 flex items-center justify-center text-primary">
@@ -70,9 +72,9 @@ export default function AiAssistantDrawer({ isOpen, onClose }: { isOpen: boolean
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.role === 'user' ? 'bg-primary text-on-primary shadow-[0_0_10px_rgba(37,99,235,0.4)]' : 'bg-surface-variant text-primary'}`}>
                   {msg.role === 'user' ? <User size={16} /> : <Bot size={16} />}
                 </div>
-                <div className={`p-3 rounded-2xl max-w-[80%] text-sm ${msg.role === 'user' ? 'bg-primary text-on-primary rounded-tr-sm shadow-[0_4px_15px_rgba(37,99,235,0.2)]' : 'bg-surface-variant text-on-surface rounded-tl-sm border border-outline-variant/30 leading-relaxed'}`}>
+                <div className={`p-3 rounded-2xl max-w-[80%] text-sm whitespace-pre-wrap ${msg.role === 'user' ? 'bg-primary text-on-primary rounded-tr-sm shadow-[0_4px_15px_rgba(37,99,235,0.2)]' : 'bg-surface-variant text-on-surface rounded-tl-sm border border-outline-variant/30 leading-relaxed'}`}>
                   {isLatestAssistant && idx !== 0 ? (
-                    <TypewriterText text={msg.text} delay={15} />
+                    <TypewriterText text={msg.text} delay={8} />
                   ) : (
                     msg.text
                   )}
@@ -92,19 +94,21 @@ export default function AiAssistantDrawer({ isOpen, onClose }: { isOpen: boolean
               </div>
             </div>
           )}
+          <div ref={bottomRef} />
         </div>
+
         <div className="p-4 border-t border-outline-variant/30 bg-surface/50 backdrop-blur-md">
           <div className="relative flex items-center">
-            <input 
-              type="text" 
+            <input
+              type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Ask about a vulnerability..." 
+              placeholder="Ask about a vulnerability..."
               className="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-full pl-4 pr-12 py-3 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-on-surface"
               disabled={isTyping}
             />
-            <button onClick={handleSend} disabled={isTyping} className="absolute right-2 p-2 rounded-full bg-primary-container text-white shadow-[0_0_10px_rgba(37,99,235,0.4)] hover:shadow-[0_0_15px_rgba(37,99,235,0.6)] hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            <button onClick={handleSend} disabled={isTyping || !input.trim()} className="absolute right-2 p-2 rounded-full bg-primary-container text-white shadow-[0_0_10px_rgba(37,99,235,0.4)] hover:shadow-[0_0_15px_rgba(37,99,235,0.6)] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
               <Send size={18} className={isTyping ? "opacity-50" : ""} />
             </button>
           </div>

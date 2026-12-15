@@ -1,55 +1,64 @@
-import { useState, useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 
 import { View } from './types';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
-import Landing from './views/Landing';
-import Login from './views/Login';
-import Register from './views/Register';
-import Onboarding from './views/Onboarding';
-import Dashboard from './views/Dashboard';
-import Repositories from './views/Repositories';
-import NewScan from './views/NewScan';
-import ScanHistory from './views/ScanHistory';
 import AiAssistantDrawer from './components/AiAssistantDrawer';
-import AiSecurityReview from './views/AiSecurityReview';
-import SecretScanner from './views/SecretScanner';
-import DependencyScanner from './views/DependencyScanner';
-import Notifications from './views/Notifications';
-import Settings from './views/Settings';
-import Help from './views/Help';
-import Reports from './views/Reports';
-import Compliance from './views/Compliance';
-import AuditLogs from './views/AuditLogs';
-import Integrations from './views/Integrations';
-import Team from './views/Team';
 import ToastContainer from './components/ToastContainer';
-
-import Product from './views/Product';
-import Solutions from './views/Solutions';
-import Pricing from './views/Pricing';
-import Docs from './views/Docs';
-
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+
+// Lazy-loaded views for dramatic bundle size reduction & faster first load
+const Landing = lazy(() => import('./views/Landing'));
+const Login = lazy(() => import('./views/Login'));
+const Register = lazy(() => import('./views/Register'));
+const Onboarding = lazy(() => import('./views/Onboarding'));
+const Dashboard = lazy(() => import('./views/Dashboard'));
+const Repositories = lazy(() => import('./views/Repositories'));
+const NewScan = lazy(() => import('./views/NewScan'));
+const ScanHistory = lazy(() => import('./views/ScanHistory'));
+const AiSecurityReview = lazy(() => import('./views/AiSecurityReview'));
+const SecretScanner = lazy(() => import('./views/SecretScanner'));
+const DependencyScanner = lazy(() => import('./views/DependencyScanner'));
+const Notifications = lazy(() => import('./views/Notifications'));
+const Settings = lazy(() => import('./views/Settings'));
+const Help = lazy(() => import('./views/Help'));
+const Reports = lazy(() => import('./views/Reports'));
+const Compliance = lazy(() => import('./views/Compliance'));
+const AuditLogs = lazy(() => import('./views/AuditLogs'));
+const Integrations = lazy(() => import('./views/Integrations'));
+const Team = lazy(() => import('./views/Team'));
+const Product = lazy(() => import('./views/Product'));
+const Solutions = lazy(() => import('./views/Solutions'));
+const Pricing = lazy(() => import('./views/Pricing'));
+const Docs = lazy(() => import('./views/Docs'));
+
+const PUBLIC_VIEWS: View[] = ['landing', 'login', 'register', 'onboarding', 'product', 'solutions', 'pricing', 'docs'];
+const AUTH_CHROME_HIDDEN: View[] = ['landing', 'login', 'register', 'onboarding'];
+
+function ViewLoader() {
+  return (
+    <div className="flex-1 flex items-center justify-center p-12 min-h-[300px]">
+      <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+    </div>
+  );
+}
 
 function MainApp() {
   const getInitialView = (): View => {
     const path = window.location.pathname.replace('/', '');
     const validViews: View[] = [
-      'landing', 'login', 'register', 'onboarding', 'dashboard', 'repositories', 
-      'new_scan', 'scan_history', 'ai_security_review', 'secret_scanner', 
-      'dependency_scanner', 'notifications', 'settings', 'help', 
+      'landing', 'login', 'register', 'onboarding', 'dashboard', 'repositories',
+      'new_scan', 'scan_history', 'ai_security_review', 'secret_scanner',
+      'dependency_scanner', 'notifications', 'settings', 'help',
       'reports', 'compliance', 'audit_logs', 'integrations', 'team', 'product', 'solutions', 'pricing', 'docs'
     ];
     if (validViews.includes(path as View)) return path as View;
 
-    // Check if user is already logged in
     try {
       const token = localStorage.getItem('token');
       const lastView = localStorage.getItem('last_view') as View;
       if (token) {
-        if (lastView && validViews.includes(lastView) && !['landing', 'login', 'register', 'onboarding'].includes(lastView)) {
+        if (lastView && validViews.includes(lastView) && !AUTH_CHROME_HIDDEN.includes(lastView)) {
           return lastView;
         }
         return 'dashboard';
@@ -59,20 +68,20 @@ function MainApp() {
     return 'landing';
   };
 
-  const [currentView, setCurrentView] = useState<View>(getInitialView());
+  const [currentView, setCurrentView] = useState<View>(getInitialView);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
 
-  const handleSetView = (view: View) => {
+  const handleSetView = useCallback((view: View) => {
     setCurrentView(view);
     try {
-      if (!['landing', 'login', 'register', 'onboarding'].includes(view)) {
+      if (!AUTH_CHROME_HIDDEN.includes(view)) {
         localStorage.setItem('last_view', view);
       }
     } catch (e) {}
-  };
+  }, []);
 
   useEffect(() => {
     const savedTheme = localStorage.getItem('theme');
@@ -83,66 +92,84 @@ function MainApp() {
 
   useEffect(() => {
     if (scrollContainerRef.current) {
-      setTimeout(() => {
-        scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      }, 10);
+      scrollContainerRef.current.scrollTo({ top: 0 });
     }
     setIsSidebarOpen(false);
   }, [currentView]);
 
-  // WebSocket Connection
+  // WebSocket Connection (handles both local dev proxy and Render production directly)
   useEffect(() => {
     if (!user) return;
-    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${wsProto}//${window.location.host}/ws`;
-    
-    const ws = new WebSocket(wsUrl);
+    let ws: WebSocket | null = null;
+    let closed = false;
 
-    ws.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        if (data.type === 'SCAN_COMPLETED' || data.type === 'SCAN_STARTED') {
-          window.dispatchEvent(new CustomEvent('scan_update', { detail: data }));
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const wsUrl = isLocal
+      ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws`
+      : 'wss://repoguard-65au.onrender.com/ws';
+
+    try {
+      ws = new WebSocket(wsUrl);
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === 'SCAN_COMPLETED' || data.type === 'SCAN_STARTED') {
+            window.dispatchEvent(new CustomEvent('scan_update', { detail: data }));
+          }
+        } catch (err) {
+          console.error('Failed to parse WS message', err);
         }
-      } catch (err) {
-        console.error('Failed to parse WS message', err);
-      }
-    };
+      };
+      ws.onerror = () => {
+        // Silent fallback: views also poll/refresh cleanly without WS
+      };
+    } catch {
+      // Ignore WebSocket errors on restricted networks
+    }
 
     return () => {
-      ws.close();
+      closed = true;
+      if (ws && !closed) ws.close();
+      else ws?.close();
     };
   }, [user]);
 
-  // Route Guard - Redirects smoothly without infinite loops
+  // Route Guard
   useEffect(() => {
-    const publicViews = ['landing', 'login', 'register', 'onboarding', 'product', 'solutions', 'pricing', 'docs'];
-    if (!user && !publicViews.includes(currentView)) {
+    if (!user && !PUBLIC_VIEWS.includes(currentView)) {
       setCurrentView('login');
     } else if (user && (currentView === 'login' || currentView === 'register')) {
       setCurrentView('dashboard');
     }
   }, [currentView, user]);
 
+  const showChrome = !AUTH_CHROME_HIDDEN.includes(currentView);
+
   return (
     <div className="h-screen overflow-hidden bg-background flex">
-      {!['landing', 'login', 'register', 'onboarding'].includes(currentView) && <Sidebar currentView={currentView} setView={handleSetView} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />}
-      
-      <div 
+      {showChrome && (
+        <Sidebar
+          currentView={currentView}
+          setView={handleSetView}
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
+        />
+      )}
+
+      <div
         ref={scrollContainerRef}
-        className={`w-full h-full relative overflow-y-auto overflow-x-hidden ${!['landing', 'login', 'register', 'onboarding'].includes(currentView) ? 'md:pl-[272px]' : ''}`}
+        className={`w-full h-full relative overflow-y-auto overflow-x-hidden ${showChrome ? 'md:pl-[272px]' : ''}`}
       >
-        {!['landing', 'login', 'register', 'onboarding'].includes(currentView) && <Header onOpenAiAssistant={() => setIsAiAssistantOpen(true)} setView={handleSetView} onOpenSidebar={() => setIsSidebarOpen(true)} />}
-        
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentView}
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -15 }}
-            transition={{ duration: 0.3, ease: 'easeInOut' }}
-            className="w-full min-h-full flex flex-col"
-          >
+        {showChrome && (
+          <Header
+            onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
+            setView={handleSetView}
+            onOpenSidebar={() => setIsSidebarOpen(true)}
+          />
+        )}
+
+        <div key={currentView} className="w-full min-h-full flex flex-col animate-view-in">
+          <Suspense fallback={<ViewLoader />}>
             {currentView === 'landing' && <Landing setView={handleSetView} />}
             {currentView === 'login' && <Login setView={handleSetView} />}
             {currentView === 'register' && <Register setView={handleSetView} />}
@@ -160,14 +187,14 @@ function MainApp() {
             {currentView === 'settings' && <Settings />}
             {currentView === 'help' && <Help />}
             {currentView === 'reports' && <Reports />}
-            {currentView === 'integrations' && <Integrations />}
+            {currentView === 'integrations' && <Integrations setView={handleSetView} />}
             {currentView === 'team' && <Team />}
             {currentView === 'product' && <Product />}
             {currentView === 'solutions' && <Solutions />}
             {currentView === 'pricing' && <Pricing />}
             {currentView === 'docs' && <Docs />}
-          </motion.div>
-        </AnimatePresence>
+          </Suspense>
+        </div>
       </div>
 
       <AiAssistantDrawer isOpen={isAiAssistantOpen} onClose={() => setIsAiAssistantOpen(false)} />
@@ -183,4 +210,3 @@ export default function App() {
     </AuthProvider>
   );
 }
-

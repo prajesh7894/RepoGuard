@@ -9,8 +9,9 @@ export default function ShaderBackground() {
 
     function syncSize() {
       if (!canvas) return;
-      const w = canvas.clientWidth || 1280;
-      const h = canvas.clientHeight || 720;
+      // Render at half resolution for smooth 60fps gradient shader with minimal GPU load
+      const w = Math.max(320, Math.floor((canvas.clientWidth || 1280) * 0.5));
+      const h = Math.max(180, Math.floor((canvas.clientHeight || 720) * 0.5));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -31,24 +32,23 @@ void main() {
   gl_Position = vec4(a_position, 0.0, 1.0);
 }`;
 
-    const fs = `precision highp float;
+    const fs = `precision mediump float;
 varying vec2 v_texCoord;
 uniform float u_time;
-uniform vec2 u_resolution;
 
 void main() {
     vec2 uv = v_texCoord;
-    
+
     vec3 color1 = vec3(0.059, 0.090, 0.165);
     vec3 color2 = vec3(0.118, 0.161, 0.231);
     vec3 accent = vec3(0.145, 0.388, 0.922);
-    
+
     float noise = sin(uv.x * 2.0 + u_time * 0.2) * cos(uv.y * 2.0 + u_time * 0.3);
     vec3 base = mix(color1, color2, uv.y + noise * 0.1);
-    
+
     float pulse = smoothstep(0.4, 0.0, length(uv - vec2(0.5 + sin(u_time * 0.5) * 0.2, 0.5)));
     vec3 finalColor = mix(base, accent * 0.2, pulse * 0.3);
-    
+
     gl_FragColor = vec4(finalColor, 1.0);
 }`;
 
@@ -74,39 +74,25 @@ void main() {
     gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
 
     const uTime = gl.getUniformLocation(prog, 'u_time');
-    const uRes = gl.getUniformLocation(prog, 'u_resolution');
-    const uMouse = gl.getUniformLocation(prog, 'u_mouse');
 
-    const mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+    let animationFrameId: number = 0;
+    let lastDraw = 0;
 
-    const handleMouseMove = (event: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.width && rect.height) {
-        const nx = (event.clientX - rect.left) / rect.width;
-        const ny = 1.0 - (event.clientY - rect.top) / rect.height;
-        mouse.x = nx * canvas.width;
-        mouse.y = ny * canvas.height;
-      }
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-
-    let animationFrameId: number;
     function render(t: number) {
       if (!canvas) return;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      if (uTime) gl.uniform1f(uTime, t * 0.001);
-      if (uRes) gl.uniform2f(uRes, canvas.width, canvas.height);
-      if (uMouse) gl.uniform2f(uMouse, mouse.x, mouse.y);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if (!document.hidden && t - lastDraw >= 33) { // ~30fps cap for smooth low-CPU background
+        lastDraw = t;
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        if (uTime) gl.uniform1f(uTime, t * 0.001);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
       animationFrameId = requestAnimationFrame(render);
     }
 
-    render(0);
+    animationFrameId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animationFrameId);
-      window.removeEventListener('mousemove', handleMouseMove);
       observer.disconnect();
     };
   }, []);

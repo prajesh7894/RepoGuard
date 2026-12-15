@@ -132,7 +132,7 @@ export default function Onboarding({ setView }: OnboardingProps) {
                       }}
                       className="w-full flex items-center justify-center gap-3 bg-[#2ea043] text-white px-6 py-4 rounded-xl font-bold hover:bg-[#2c974b] transition-colors shadow-lg cursor-pointer"
                     >
-                      <div className="i-lucide-github" style={{width: 24, height: 24}}></div>
+                      <Github size={24} />
                       Sync with GitHub
                     </a>
                   )}

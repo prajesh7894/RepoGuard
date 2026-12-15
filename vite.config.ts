@@ -11,6 +11,21 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    build: {
+      chunkSizeWarningLimit: 800,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom'],
+            'vendor-motion': ['motion'],
+            'vendor-charts': ['recharts'],
+            'vendor-flow': ['@xyflow/react'],
+            'vendor-icons': ['lucide-react'],
+            'vendor-markdown': ['react-markdown', 'react-syntax-highlighter'],
+          },
+        },
+      },
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
@@ -20,7 +35,11 @@ export default defineConfig(() => {
         ignored: ['**/tmp_scans/**']
       },
       proxy: {
-        '/api': 'http://127.0.0.1:8000'
+        '/api': 'http://127.0.0.1:8000',
+        '/ws': {
+          target: 'ws://127.0.0.1:8000',
+          ws: true,
+        },
       }
     },
   };

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 
 export interface User {
   id: number;
@@ -6,6 +6,8 @@ export interface User {
   name: string | null;
   preferences?: string | null;
   githubLinked?: boolean;
+  jiraWebhook?: string | null;
+  slackWebhook?: string | null;
 }
 
 interface AuthContextType {
@@ -13,13 +15,13 @@ interface AuthContextType {
   token: string | null;
   login: (token: string, user: User) => void;
   logout: () => void;
+  refreshUser: () => Promise<void>;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Synchronously initialize token and user from localStorage so there is ZERO delay or loading screen!
   const [token, setToken] = useState<string | null>(() => {
     try {
       return localStorage.getItem('token');
@@ -37,14 +39,50 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   });
 
-  // Set isLoading to false immediately to prevent any startup loading screens
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading] = useState<boolean>(false);
+
+  const logout = useCallback(() => {
+    setToken(null);
+    setUser(null);
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      localStorage.removeItem('last_view');
+      localStorage.removeItem('rg_cached_repos');
+      localStorage.removeItem('rg_cached_scans');
+      localStorage.removeItem('rg_cached_analytics');
+    } catch (e) {}
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const currentToken = localStorage.getItem('token');
+    if (!currentToken) return;
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      const res = await fetch('/api/me', {
+        headers: { 'Authorization': `Bearer ${currentToken}` },
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const freshUser = await res.json();
+        setUser(freshUser);
+        localStorage.setItem('user', JSON.stringify(freshUser));
+      } else if (res.status === 401) {
+        logout();
+      }
+    } catch {
+      // Backend cold start / offline: preserve cached session
+    }
+  }, [logout]);
 
   useEffect(() => {
     const currentToken = localStorage.getItem('token');
     if (!currentToken) return;
 
-    // Apply cached theme preferences immediately
     try {
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
@@ -62,36 +100,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     } catch (e) {}
 
-    // Verify token with backend in background WITHOUT blocking the user interface
-    const verifySession = async () => {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
-
-        const res = await fetch('/api/me', {
-          headers: { 'Authorization': `Bearer ${currentToken}` },
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (res.ok) {
-          const freshUser = await res.json();
-          setUser(freshUser);
-          localStorage.setItem('user', JSON.stringify(freshUser));
-        } else if (res.status === 401) {
-          // Token is genuinely invalid or expired on backend
-          console.warn("Session expired on server, logging out");
-          logout();
-        }
-        // If status is 500, 502, 503, 504, DO NOT log out! Render is just cold starting.
-      } catch (err) {
-        // Network timeout / cold start error -> keep user logged in with cached session!
-        console.info("Backend temporarily unreachable (cold start / offline). Preserving active session.");
-      }
-    };
-
-    verifySession();
-  }, []);
+    refreshUser();
+  }, [refreshUser]);
 
   const login = (newToken: string, newUser: User) => {
     setToken(newToken);
@@ -103,18 +113,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     } catch (e) {}
   };
 
-  const logout = () => {
-    setToken(null);
-    setUser(null);
-    try {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      localStorage.removeItem('last_view');
-    } catch (e) {}
-  };
-
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, token, login, logout, refreshUser, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

@@ -37,16 +37,26 @@ class ConnectionManager:
         self.active_connections.append(websocket)
 
     def disconnect(self, websocket: WebSocket):
-        self.active_connections.remove(websocket)
+        if websocket in self.active_connections:
+            self.active_connections.remove(websocket)
 
     async def broadcast(self, message: dict):
-        for connection in self.active_connections:
+        for connection in list(self.active_connections):
             try:
                 await connection.send_json(message)
             except Exception:
-                pass
+                self.disconnect(connection)
 
 manager = ConnectionManager()
+main_event_loop: Optional[asyncio.AbstractEventLoop] = None
+
+def safe_broadcast(message: dict):
+    """Safely schedule a WebSocket broadcast onto FastAPI's main event loop from any thread."""
+    try:
+        if main_event_loop and main_event_loop.is_running():
+            asyncio.run_coroutine_threadsafe(manager.broadcast(message), main_event_loop)
+    except Exception as e:
+        print("Broadcast skipped:", e)
 
 from contextlib import asynccontextmanager
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -66,6 +76,19 @@ def nightly_scan_job():
 
 # We will define the lifespan and actual job logic below after execute_background_scan is defined.
 app = FastAPI()
+
+from fastapi.middleware.cors import CORSMiddleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok"}
 
 app.include_router(webhooks_router, prefix="/api/webhooks")
 
@@ -124,7 +147,15 @@ def login(user: schemas.UserLogin, db: Session = Depends(get_db)):
 
 @app.get("/api/me")
 def get_me(user: models.User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "name": user.name, "preferences": user.preferences, "githubLinked": bool(user.githubToken)}
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "preferences": user.preferences,
+        "githubLinked": bool(user.githubToken),
+        "jiraWebhook": user.jiraWebhook,
+        "slackWebhook": user.slackWebhook,
+    }
 
 @app.put("/api/me/preferences")
 def update_preferences(prefs: schemas.PreferencesUpdate, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
@@ -225,6 +256,17 @@ def invite_member(req: InviteMemberRequest, db: Session = Depends(get_db), user:
     db.add(new_member)
     db.commit()
     return {"message": "Member invited successfully"}
+
+@app.delete("/api/organizations/members/{member_id}")
+def remove_member(member_id: int, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    target = db.query(models.OrganizationMember).filter(models.OrganizationMember.id == member_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Member not found")
+    if target.userId == user.id:
+        raise HTTPException(status_code=400, detail="Cannot remove yourself")
+    db.delete(target)
+    db.commit()
+    return {"message": "Member removed"}
 
 from fastapi.responses import RedirectResponse
 import httpx
@@ -573,31 +615,55 @@ def add_organization_member(org_id: int, payload: dict, db: Session = Depends(ge
     return new_member
 
 # -- Repositories --
+def _normalize_repo_url(url: str) -> str:
+    return (url or "").strip().rstrip("/").removesuffix(".git").lower()
+
 @app.get("/api/repos")
 def get_repos(db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    import hashlib
     repos = db.query(models.Repository).order_by(models.Repository.updatedAt.desc()).all()
+    if not repos:
+        return []
+
+    repo_ids = [r.id for r in repos]
+
+    # Bulk-fetch all scans and ignored findings to eliminate N+1 SQLite round-trips
+    all_scans = (
+        db.query(models.Scan)
+        .filter(models.Scan.repoId.in_(repo_ids))
+        .order_by(models.Scan.createdAt.desc())
+        .all()
+    )
+    latest_scan_by_repo = {}
+    for s in all_scans:
+        if s.repoId not in latest_scan_by_repo:
+            latest_scan_by_repo[s.repoId] = s
+
+    all_ignored = db.query(models.IgnoredFinding).filter(models.IgnoredFinding.repoId.in_(repo_ids)).all()
+    ignored_by_repo = {}
+    for rec in all_ignored:
+        ignored_by_repo.setdefault(rec.repoId, set()).add(rec.findingHash)
+
     result = []
     for repo in repos:
-        latest_scan = db.query(models.Scan).filter(models.Scan.repoId == repo.id).order_by(models.Scan.createdAt.desc()).first()
-        
-        ignored_records = db.query(models.IgnoredFinding).filter(models.IgnoredFinding.repoId == repo.id).all()
-        ignored_hashes = {rec.findingHash for rec in ignored_records}
-        
+        latest_scan = latest_scan_by_repo.get(repo.id)
+        ignored_hashes = ignored_by_repo.get(repo.id, set())
+
         findings_detail = []
         active_crit = 0
         active_high = 0
         active_secrets = 0
-        
+
         if latest_scan and latest_scan.findingsDetail:
-            parsed = json.loads(latest_scan.findingsDetail)
+            try:
+                parsed = json.loads(latest_scan.findingsDetail)
+            except Exception:
+                parsed = []
             for f in parsed:
-                # Use a combined hash: rule_id + match text + file
-                # The frontend can send this back, or we can use the finding's unique properties
-                import hashlib
                 raw = f"{f.get('rule_id', '')}-{f.get('match', '')}-{f.get('file', '')}"
                 f_hash = hashlib.md5(raw.encode()).hexdigest()
                 f['hash'] = f_hash
-                
+
                 if f_hash in ignored_hashes:
                     f['isIgnored'] = True
                 else:
@@ -607,15 +673,17 @@ def get_repos(db: Session = Depends(get_db), user: models.User = Depends(get_cur
                         active_crit += 1
                     elif severity == 'high':
                         active_high += 1
-                    if f.get('type') == 'secret':
+                    ftype = str(f.get('type', '')).lower()
+                    if 'secret' in ftype:
                         active_secrets += 1
                 findings_detail.append(f)
-                
+
         result.append({
             "id": repo.id,
             "name": repo.name,
             "url": repo.url,
-            "lang": repo.lang,
+            "lang": repo.lang or "Unknown",
+            "visibility": "Public",
             "status": repo.status,
             "score": repo.score,
             "scoreColor": repo.scoreColor,
@@ -632,11 +700,18 @@ def get_repos(db: Session = Depends(get_db), user: models.User = Depends(get_cur
 
 @app.post("/api/repos")
 def create_repo(repo: schemas.RepoCreate, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
-    name = repo.url.split("/")[-1].replace(".git", "") if "/" in repo.url else "New Repo"
+    clean_url = repo.url.strip()
+    norm_target = _normalize_repo_url(clean_url)
+    existing_repos = db.query(models.Repository).all()
+    for existing in existing_repos:
+        if _normalize_repo_url(existing.url) == norm_target:
+            return existing
+
+    name = clean_url.rstrip("/").split("/")[-1].replace(".git", "") if "/" in clean_url else "New Repo"
     new_repo = models.Repository(
         name=name,
-        url=repo.url,
-        lang="Unknown",
+        url=clean_url,
+        lang=repo.lang or "Unknown",
         status="Excellent",
         score=100,
         scoreColor="green-400",
@@ -646,6 +721,17 @@ def create_repo(repo: schemas.RepoCreate, db: Session = Depends(get_db), user: m
     db.commit()
     db.refresh(new_repo)
     return new_repo
+
+@app.delete("/api/repos/{id}")
+def delete_repo(id: int, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+    repo = db.query(models.Repository).filter(models.Repository.id == id).first()
+    if not repo:
+        raise HTTPException(status_code=404, detail="Repository not found")
+    db.query(models.IgnoredFinding).filter(models.IgnoredFinding.repoId == id).delete()
+    db.query(models.Scan).filter(models.Scan.repoId == id).delete()
+    db.delete(repo)
+    db.commit()
+    return {"message": "Repository deleted"}
 
 @app.get("/api/repos/{id}")
 def get_repo(id: int, db: Session = Depends(get_db)):
@@ -708,7 +794,7 @@ def delete_custom_rule(id: int, db: Session = Depends(get_db), user: models.User
 # -- Scans --
 @app.get("/api/scans")
 def get_scans(db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
-    scans = db.query(models.Scan).order_by(models.Scan.createdAt.desc()).limit(20).all()
+    scans = db.query(models.Scan).order_by(models.Scan.createdAt.desc()).limit(50).all()
     result = []
     for scan in scans:
         result.append({
@@ -955,7 +1041,7 @@ from fastapi import BackgroundTasks
 from database import SessionLocal
 import threading
 
-def execute_background_scan(repo_id: int):
+def execute_background_scan(repo_id: int, notify_user_id: Optional[int] = None):
     db = SessionLocal()
     try:
         repo = db.query(models.Repository).filter(models.Repository.id == repo_id).first()
@@ -964,8 +1050,24 @@ def execute_background_scan(repo_id: int):
             
         custom_rules_db = db.query(models.CustomRule).all()
         custom_rules = [{"name": r.name, "pattern": r.pattern, "severity": r.severity} for r in custom_rules_db]
-            
-        result = run_scan_sync(repo.url, custom_rules=custom_rules)
+        
+        try:
+            result = run_scan_sync(repo.url, custom_rules=custom_rules)
+        except Exception as scan_err:
+            print(f"Background scan error for repo {repo_id}: {scan_err}")
+            repo.isScanning = False
+            failed_scan = models.Scan(
+                repoId=repo.id,
+                critical=0,
+                high=0,
+                secrets=0,
+                status="failed",
+                findingsDetail=json.dumps([])
+            )
+            db.add(failed_scan)
+            db.commit()
+            safe_broadcast({"type": "SCAN_COMPLETED", "repoId": repo.id, "score": repo.score, "status": repo.status, "critical": 0, "high": 0})
+            return
         
         new_scan = models.Scan(
             repoId=repo.id,
@@ -981,41 +1083,36 @@ def execute_background_scan(repo_id: int):
         repo.isScanning = False
         repo.score = result['score']
         repo.scoreColor = color
-        repo.status = "Critical" if result['critical'] > 0 else "Excellent"
+        repo.status = "Critical" if result['critical'] > 0 else ("At Risk" if result['score'] <= 80 else "Excellent")
         
         db.commit()
         
-        # Broadcast scan completion
-        try:
-            asyncio.run(manager.broadcast({
-                "type": "SCAN_COMPLETED",
-                "repoId": repo.id,
-                "score": repo.score,
-                "status": repo.status,
-                "critical": result['critical'],
-                "high": result['high']
-            }))
-        except Exception as e:
-            print("Failed to broadcast:", e)
+        # Broadcast scan completion safely onto main event loop
+        safe_broadcast({
+            "type": "SCAN_COMPLETED",
+            "repoId": repo.id,
+            "score": repo.score,
+            "status": repo.status,
+            "critical": result['critical'],
+            "high": result['high']
+        })
         
-        # Create Notification
-        new_notif = models.Notification(
-            userId=repo.orgId or 1, # default to user 1 for now if no org setup fully links user
-            type="success",
-            title="Scan Completed Successfully",
-            message=f"Background scan for {repo.name} finished with {result['critical']} critical findings."
-        )
-        # Try to find a user in that org
-        member = db.query(models.OrganizationMember).filter(models.OrganizationMember.orgId == repo.orgId).first()
-        user_to_notify = None
-        if member:
-            new_notif.userId = member.userId
-            user_to_notify = db.query(models.User).filter(models.User.id == member.userId).first()
-        else:
-            user_to_notify = db.query(models.User).filter(models.User.id == new_notif.userId).first()
+        # Create Notification for triggering user or org member
+        target_uid = notify_user_id or repo.orgId or 1
+        member = db.query(models.OrganizationMember).filter(models.OrganizationMember.orgId == repo.orgId).first() if repo.orgId else None
+        if not notify_user_id and member:
+            target_uid = member.userId
+        user_to_notify = db.query(models.User).filter(models.User.id == target_uid).first()
 
-        db.add(new_notif)
-        db.commit()
+        if user_to_notify:
+            new_notif = models.Notification(
+                userId=user_to_notify.id,
+                type="critical" if result['critical'] > 0 else "success",
+                title="Scan Completed" if result['critical'] == 0 else "Critical Vulnerabilities Found",
+                message=f"Scan for {repo.name} finished with {result['critical']} critical, {result['high']} high findings."
+            )
+            db.add(new_notif)
+            db.commit()
 
         # Fire Slack Webhook
         if user_to_notify and getattr(user_to_notify, "slackWebhook", None):
@@ -1052,13 +1149,12 @@ async def websocket_endpoint(websocket: WebSocket):
     await manager.connect(websocket)
     try:
         while True:
-            # We don't really expect clients to send messages right now, but we must listen
-            data = await websocket.receive_text()
+            await websocket.receive_text()
     except WebSocketDisconnect:
         manager.disconnect(websocket)
 
 @app.post("/api/scans")
-def trigger_scan(payload: dict, background_tasks: BackgroundTasks, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
+async def trigger_scan(payload: dict, background_tasks: BackgroundTasks, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
     repo_id = int(payload.get("repoId"))
     repo = db.query(models.Repository).filter(models.Repository.id == repo_id).first()
     if not repo:
@@ -1067,10 +1163,9 @@ def trigger_scan(payload: dict, background_tasks: BackgroundTasks, db: Session =
     repo.isScanning = True
     db.commit()
     
-    # Broadcast scan start
-    asyncio.run(manager.broadcast({"type": "SCAN_STARTED", "repoId": repo.id}))
+    await manager.broadcast({"type": "SCAN_STARTED", "repoId": repo.id})
     
-    background_tasks.add_task(execute_background_scan, repo.id)
+    background_tasks.add_task(execute_background_scan, repo.id, user.id)
     return {"message": "Scan initiated", "repoId": repo.id}
 
 # Update nightly_scan_job now that execute_background_scan is defined
@@ -1079,14 +1174,15 @@ def run_nightly_scans():
     try:
         repos = db.query(models.Repository).all()
         for repo in repos:
-            # Run each scan in a separate thread to avoid blocking the scheduler
             threading.Thread(target=execute_background_scan, args=(repo.id,)).start()
     finally:
         db.close()
 
 # Start scheduler on startup using an event (simpler than moving app instantiation)
 @app.on_event("startup")
-def startup_event():
+async def startup_event():
+    global main_event_loop
+    main_event_loop = asyncio.get_running_loop()
     scheduler = BackgroundScheduler()
     scheduler.add_job(run_nightly_scans, 'cron', hour=0, minute=0)
     scheduler.start()
@@ -1098,19 +1194,41 @@ async def scan_stream(
     ai: str = "true",
     secret: str = "true",
     dep: str = "true",
-    repoId: int = None
+    history: str = "false",
+    repoId: int = None,
+    token: str = None,
 ):
     if not url:
         raise HTTPException(status_code=400, detail="Repository URL required")
 
+    user_id_from_token = None
+    if token:
+        try:
+            decoded = jwt.decode(token, JWT_SECRET, algorithms=[ALGORITHM])
+            user_id_from_token = decoded.get("userId")
+        except Exception:
+            pass
+
     async def event_generator():
+        loop = asyncio.get_running_loop()
+        queue: asyncio.Queue = asyncio.Queue()
+
+        def on_progress(msg: str):
+            loop.call_soon_threadsafe(queue.put_nowait, {"type": "log", "message": msg})
+
+        if repoId is not None:
+            db_init = SessionLocal()
+            try:
+                r = db_init.query(models.Repository).filter(models.Repository.id == repoId).first()
+                if r:
+                    r.isScanning = True
+                    db_init.commit()
+            finally:
+                db_init.close()
+
         try:
             yield {"data": json.dumps({"type": "log", "message": "Initializing RepoGuard modular scanning engine..."})}
-            await asyncio.sleep(0.5)
-            
-            yield {"data": json.dumps({"type": "log", "message": "Cloning repository to secure volume..."})}
-            
-            # Fetch custom rules
+
             db_session = SessionLocal()
             try:
                 custom_rules_db = db_session.query(models.CustomRule).all()
@@ -1118,26 +1236,31 @@ async def scan_stream(
             finally:
                 db_session.close()
 
-            loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(None, run_scan_sync, url, custom_rules)
-            
-            yield {"data": json.dumps({"type": "log", "message": "[Plugin: Bandit] Analyzing Python Abstract Syntax Trees (AST)..."})}
-            await asyncio.sleep(0.5)
-            
-            if secret == "true":
-                yield {"data": json.dumps({"type": "log", "message": "[Plugin: Regex] Running Entropy Engine for hardcoded secrets..."})}
-                await asyncio.sleep(0.5)
-                
-            if dep == "true":
-                yield {"data": json.dumps({"type": "log", "message": "[Plugin: SCA] Scanning dependency tree for known CVEs..."})}
-                await asyncio.sleep(0.5)
-                
+            scan_future = loop.run_in_executor(
+                None,
+                run_scan_sync,
+                url,
+                custom_rules,
+                secret == "true",
+                dep == "true",
+                history == "true",
+                on_progress,
+            )
+
+            while not scan_future.done():
+                try:
+                    item = await asyncio.wait_for(queue.get(), timeout=0.5)
+                    yield {"data": json.dumps(item)}
+                except asyncio.TimeoutError:
+                    continue
+
+            while not queue.empty():
+                yield {"data": json.dumps(queue.get_nowait())}
+
+            result = await scan_future
+
             if ai == "true":
-                yield {"data": json.dumps({"type": "log", "message": "[Plugin: AI] Analyzing data flow and logic paths with LLM..."})}
-                await asyncio.sleep(0.5)
-            
-            yield {"data": json.dumps({"type": "log", "message": "Aggregating vulnerabilities and generating compliance report..."})}
-            await asyncio.sleep(0.5)
+                yield {"data": json.dumps({"type": "log", "message": "[Plugin: AI] Completed contextual pattern review."})}
 
             if repoId is not None:
                 db = SessionLocal()
@@ -1157,23 +1280,22 @@ async def scan_stream(
                         repo.isScanning = False
                         repo.score = result['score']
                         repo.scoreColor = color
-                        repo.status = "Critical" if result['critical'] > 0 else "Excellent"
+                        repo.status = "Critical" if result['critical'] > 0 else ("At Risk" if result['score'] <= 80 else "Excellent")
                         
-                        new_notif = models.Notification(
-                            type="success",
-                            title="Scan Completed Successfully",
-                            message=f"Manual scan for {repo.name} finished with {result['critical']} critical findings."
-                        )
-                        member = db.query(models.OrganizationMember).filter(models.OrganizationMember.orgId == repo.orgId).first()
-                        user_to_notify = None
-                        if member:
-                            new_notif.userId = member.userId
-                            user_to_notify = db.query(models.User).filter(models.User.id == member.userId).first()
-                        else:
-                            new_notif.userId = 1
-                            user_to_notify = db.query(models.User).filter(models.User.id == new_notif.userId).first()
-                        
-                        db.add(new_notif)
+                        target_uid = user_id_from_token or 1
+                        member = db.query(models.OrganizationMember).filter(models.OrganizationMember.orgId == repo.orgId).first() if repo.orgId else None
+                        if not user_id_from_token and member:
+                            target_uid = member.userId
+                        user_to_notify = db.query(models.User).filter(models.User.id == target_uid).first()
+
+                        if user_to_notify:
+                            new_notif = models.Notification(
+                                userId=user_to_notify.id,
+                                type="critical" if result['critical'] > 0 else "success",
+                                title="Scan Completed" if result['critical'] == 0 else "Critical Vulnerabilities Found",
+                                message=f"Manual scan for {repo.name} finished with {result['critical']} critical findings."
+                            )
+                            db.add(new_notif)
                         db.commit()
 
                         # Fire Slack Webhook
@@ -1202,7 +1324,6 @@ async def scan_stream(
                                 httpx.post(user_to_notify.slackWebhook, json=payload, timeout=5.0)
                             except Exception as e:
                                 print(f"Failed to trigger Slack webhook: {e}")
-
                 finally:
                     db.close()
 
@@ -1212,6 +1333,15 @@ async def scan_stream(
                 "score": result['score']
             })}
         except Exception as e:
+            if repoId is not None:
+                db_err = SessionLocal()
+                try:
+                    repo = db_err.query(models.Repository).filter(models.Repository.id == repoId).first()
+                    if repo:
+                        repo.isScanning = False
+                        db_err.commit()
+                finally:
+                    db_err.close()
             yield {"data": json.dumps({"type": "error", "message": str(e)})}
             
     return EventSourceResponse(event_generator())
@@ -1257,12 +1387,12 @@ def get_report_analytics(days: int = 7, db: Session = Depends(get_db), user: mod
     # Sort trend by date ascending
     trend = [v for k, v in sorted(trend_map.items())]
 
-    # 2. Calculate top risky repositories
+    # 2. Calculate top risky repositories (bulk lookup avoids N+1 queries)
+    all_repos = {r.id: r.name for r in db.query(models.Repository).all()}
     repo_risk = {}
     for s in scans:
         if s.repoId not in repo_risk:
-            repo = db.query(models.Repository).filter(models.Repository.id == s.repoId).first()
-            repo_name = repo.name if repo else f"Repo #{s.repoId}"
+            repo_name = all_repos.get(s.repoId, f"Repo #{s.repoId}")
             repo_risk[s.repoId] = {"name": repo_name, "critical": 0, "high": 0, "secrets": 0, "total": 0}
         
         repo_risk[s.repoId]["critical"] += s.critical

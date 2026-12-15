@@ -160,31 +160,29 @@ body {
 }
 
 .glass-panel {
-    background: rgba(30, 41, 59, 0.6);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(21, 32, 49, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.14);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-panel:hover {
     border-color: color-mix(in srgb, var(--color-primary-container) 20%, transparent);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
 }
 
 .glass-card {
-    background: rgba(30, 41, 59, 0.4);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    background: rgba(21, 32, 49, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .glass-card:hover {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--color-secondary) 30%, transparent);
-    box-shadow: 0 10px 40px -10px color-mix(in srgb, var(--color-secondary) 15%, transparent);
+    box-shadow: 0 8px 28px -8px color-mix(in srgb, var(--color-secondary) 15%, transparent);
 }
 
 .gradient-text {
@@ -213,13 +211,22 @@ body {
 }
 
 @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in-up {
-    animation: fadeInUp 0.8s ease-out forwards;
+    animation: fadeInUp 0.28s ease-out forwards;
     opacity: 0;
+}
+
+@keyframes viewFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-view-in {
+    animation: viewFadeIn 0.16s ease-out;
 }
 
 .delay-100 { animation-delay: 100ms; }
@@ -231,9 +238,9 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
 .surface-2 {
-    background-color: rgba(30, 41, 59, 0.8);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    background-color: rgba(21, 32, 49, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
 }
 .glow-critical { box-shadow: 0 0 20px rgba(239, 68, 68, 0.15); }
 .glow-high { box-shadow: 0 0 20px rgba(249, 115, 22, 0.15); }

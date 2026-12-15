@@ -1,49 +1,63 @@
 import { useState, useEffect } from 'react';
-import { ShieldCheck, FileText, AlertTriangle, CheckCircle2, ChevronRight, Activity, Download } from 'lucide-react';
+import { ShieldCheck, FileText, AlertTriangle, CheckCircle2, ChevronRight, Activity, Download, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { motion } from 'motion/react';
 
 export default function Compliance() {
   const { token } = useAuth();
   const [loading, setLoading] = useState(true);
-  const [scans, setScans] = useState<any[]>([]);
-  
-  useEffect(() => {
-    fetchScans();
-  }, []);
-
-  const fetchScans = async () => {
+  const [scans, setScans] = useState<any[]>(() => {
     try {
-      const res = await fetch('/api/scans', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setScans(data);
+      const cached = localStorage.getItem('rg_cached_scans');
+      return cached ? JSON.parse(cached) : [];
+    } catch { return []; }
+  });
+  const [activeFramework, setActiveFramework] = useState<'soc2' | 'hipaa' | null>(null);
+
+  useEffect(() => {
+    const fetchScans = async () => {
+      if (!token) {
+        setLoading(false);
+        return;
       }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
+      try {
+        const res = await fetch('/api/scans', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setScans(Array.isArray(data) ? data : []);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchScans();
+  }, [token]);
 
-  // Calculate compliance readiness based on scan results
-  const totalFindings = scans.reduce((acc, scan) => acc + (scan.critical + scan.high + scan.secrets), 0);
+  const totalFindings = scans.reduce((acc, scan) => acc + ((scan.critical || 0) + (scan.high || 0) + (scan.secrets || 0)), 0);
+  const totalSecrets = scans.reduce((a, s) => a + (s.secrets || 0), 0);
   const soc2Score = Math.max(0, 100 - (totalFindings * 2));
-  const hipaaScore = Math.max(0, 100 - (totalFindings * 3)); // HIPAA is stricter
-  
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  };
-  
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 }
+  const hipaaScore = Math.max(0, 100 - (totalFindings * 3));
+
+  const exportAuditCsv = () => {
+    const rows = [
+      ['Framework', 'Readiness Score', 'Total Findings', 'Exposed Secrets', 'Generated At'],
+      ['SOC 2 Type II', `${soc2Score}%`, String(totalFindings), String(totalSecrets), new Date().toISOString()],
+      ['HIPAA Security Rule', `${hipaaScore}%`, String(totalFindings), String(totalSecrets), new Date().toISOString()]
+    ];
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'repoguard_compliance_audit.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  if (loading) {
+  if (loading && scans.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center p-8">
         <div className="animate-spin text-primary"><Activity size={32} /></div>
@@ -53,22 +67,23 @@ export default function Compliance() {
 
   return (
     <div className="py-6 px-4 md:px-8 w-full h-full flex flex-col max-w-7xl mx-auto">
-      <div className="flex justify-between items-end mb-8">
+      <div className="flex flex-wrap gap-4 justify-between items-end mb-8">
         <div>
           <h1 className="font-display text-2xl font-bold text-on-surface mb-2">Compliance Center</h1>
           <p className="text-on-surface-variant font-body">Map your vulnerabilities to industry standards and regulatory frameworks.</p>
         </div>
-        <button className="flex items-center gap-2 bg-primary-container text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg hover:-translate-y-0.5 transition-all">
+        <button
+          onClick={exportAuditCsv}
+          className="flex items-center gap-2 bg-primary-container text-white px-4 py-2 rounded-lg text-sm font-bold shadow-lg hover:-translate-y-0.5 transition-all cursor-pointer"
+        >
           <Download size={16} />
           Export Audit Report
         </button>
       </div>
 
-      <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         {/* SOC2 Card */}
-        <motion.div variants={itemVariants} className="glass-card p-6 flex flex-col relative overflow-hidden border-t-4 border-t-blue-500">
-          <div className="absolute -right-10 -top-10 w-40 h-40 bg-blue-500/10 rounded-full blur-3xl"></div>
-          
+        <div className="glass-card rounded-xl p-6 flex flex-col relative overflow-hidden border-t-4 border-t-blue-500">
           <div className="flex justify-between items-start mb-6 relative z-10">
             <div>
               <div className="flex items-center gap-2 mb-2">
@@ -89,30 +104,31 @@ export default function Compliance() {
 
           <div className="space-y-4 flex-1">
             <div className="flex items-start gap-3 p-3 bg-surface-container-lowest rounded-lg border border-outline-variant/30">
-              {soc2Score > 80 ? <CheckCircle2 className="text-success mt-0.5" size={18} /> : <AlertTriangle className="text-warning mt-0.5" size={18} />}
+              {soc2Score > 80 ? <CheckCircle2 className="text-success mt-0.5 shrink-0" size={18} /> : <AlertTriangle className="text-warning mt-0.5 shrink-0" size={18} />}
               <div>
                 <h4 className="font-bold text-sm text-on-surface">CC6.1 - Logical Access Security</h4>
-                <p className="text-xs text-on-surface-variant mt-1">Found {scans.reduce((a, s) => a + s.secrets, 0)} exposed secrets across repositories.</p>
+                <p className="text-xs text-on-surface-variant mt-1">Found {totalSecrets} exposed secrets across scanned repositories.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-3 bg-surface-container-lowest rounded-lg border border-outline-variant/30">
-              {totalFindings === 0 ? <CheckCircle2 className="text-success mt-0.5" size={18} /> : <AlertTriangle className="text-critical mt-0.5" size={18} />}
+              {totalFindings === 0 ? <CheckCircle2 className="text-success mt-0.5 shrink-0" size={18} /> : <AlertTriangle className="text-critical mt-0.5 shrink-0" size={18} />}
               <div>
                 <h4 className="font-bold text-sm text-on-surface">CC7.1 - System Operations</h4>
-                <p className="text-xs text-on-surface-variant mt-1">{totalFindings} unpatched vulnerabilities in dependencies.</p>
+                <p className="text-xs text-on-surface-variant mt-1">{totalFindings} unpatched findings across codebase scans.</p>
               </div>
             </div>
           </div>
-          
-          <button className="mt-6 text-sm text-primary font-bold flex items-center gap-1 hover:gap-2 transition-all">
+
+          <button
+            onClick={() => setActiveFramework('soc2')}
+            className="mt-6 text-sm text-primary font-bold flex items-center gap-1 hover:gap-2 transition-all cursor-pointer w-fit"
+          >
             View SOC2 Controls Mapping <ChevronRight size={16} />
           </button>
-        </motion.div>
+        </div>
 
         {/* HIPAA Card */}
-        <motion.div variants={itemVariants} className="glass-card p-6 flex flex-col relative overflow-hidden border-t-4 border-t-purple-500">
-          <div className="absolute -right-10 -top-10 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl"></div>
-          
+        <div className="glass-card rounded-xl p-6 flex flex-col relative overflow-hidden border-t-4 border-t-purple-500">
           <div className="flex justify-between items-start mb-6 relative z-10">
             <div>
               <div className="flex items-center gap-2 mb-2">
@@ -133,26 +149,64 @@ export default function Compliance() {
 
           <div className="space-y-4 flex-1">
             <div className="flex items-start gap-3 p-3 bg-surface-container-lowest rounded-lg border border-outline-variant/30">
-              {hipaaScore > 80 ? <CheckCircle2 className="text-success mt-0.5" size={18} /> : <AlertTriangle className="text-critical mt-0.5" size={18} />}
+              {hipaaScore > 80 ? <CheckCircle2 className="text-success mt-0.5 shrink-0" size={18} /> : <AlertTriangle className="text-critical mt-0.5 shrink-0" size={18} />}
               <div>
                 <h4 className="font-bold text-sm text-on-surface">§ 164.312(a)(1) - Access Control</h4>
                 <p className="text-xs text-on-surface-variant mt-1">Review critical vulnerabilities that could lead to unauthorized ePHI access.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-3 bg-surface-container-lowest rounded-lg border border-outline-variant/30">
-              <CheckCircle2 className="text-success mt-0.5" size={18} />
+              <CheckCircle2 className="text-success mt-0.5 shrink-0" size={18} />
               <div>
                 <h4 className="font-bold text-sm text-on-surface">§ 164.312(e)(1) - Transmission Security</h4>
                 <p className="text-xs text-on-surface-variant mt-1">TLS configurations meet acceptable standards in analyzed code.</p>
               </div>
             </div>
           </div>
-          
-          <button className="mt-6 text-sm text-purple-500 font-bold flex items-center gap-1 hover:gap-2 transition-all">
+
+          <button
+            onClick={() => setActiveFramework('hipaa')}
+            className="mt-6 text-sm text-purple-400 font-bold flex items-center gap-1 hover:gap-2 transition-all cursor-pointer w-fit"
+          >
             View HIPAA Controls Mapping <ChevronRight size={16} />
           </button>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
+
+      {activeFramework && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
+          <div className="bg-surface-container-highest border border-outline-variant/40 rounded-xl w-full max-w-lg p-6 shadow-2xl relative">
+            <button onClick={() => setActiveFramework(null)} className="absolute top-4 right-4 text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <X size={20} />
+            </button>
+            <h3 className="text-xl font-bold text-on-surface mb-2">
+              {activeFramework === 'soc2' ? 'SOC 2 Type II Controls Mapping' : 'HIPAA Security Rule Controls Mapping'}
+            </h3>
+            <p className="text-sm text-on-surface-variant mb-4">
+              Automated mapping between RepoGuard scanner rules and regulatory controls.
+            </p>
+            <div className="space-y-3 text-sm">
+              <div className="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
+                <div className="font-semibold text-on-surface">Secrets & Credential Scanning</div>
+                <div className="text-xs text-on-surface-variant mt-1">Maps to {activeFramework === 'soc2' ? 'CC6.1 / CC6.6 Logical Access' : '§ 164.312(a)(2)(i) Unique User Identification'} • {totalSecrets} issues detected</div>
+              </div>
+              <div className="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
+                <div className="font-semibold text-on-surface">SAST & Dependency CVE Auditing</div>
+                <div className="text-xs text-on-surface-variant mt-1">Maps to {activeFramework === 'soc2' ? 'CC7.1 Change & Vulnerability Management' : '§ 164.308(a)(1)(ii)(A) Risk Analysis'} • {totalFindings} total issues</div>
+              </div>
+              <div className="p-3 rounded-lg bg-surface-container-lowest border border-outline-variant/30">
+                <div className="font-semibold text-on-surface">Continuous Monitoring & Audit Trail</div>
+                <div className="text-xs text-on-surface-variant mt-1">Maps to {activeFramework === 'soc2' ? 'CC7.2 Anomaly & Security Event Monitoring' : '§ 164.312(b) Audit Controls'} • Active</div>
+              </div>
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button onClick={() => setActiveFramework(null)} className="px-4 py-2 bg-primary-container text-white rounded-lg text-sm font-bold cursor-pointer">
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

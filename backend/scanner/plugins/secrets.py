@@ -2,6 +2,10 @@ import os
 import math
 import re
 
+SKIP_DIRS = {'.git', 'node_modules', 'dist', 'build', 'venv', '.venv', '__pycache__', '.next', 'coverage', 'vendor'}
+SKIP_EXTS = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg', '.pdf', '.zip', '.tar', '.gz', '.woff', '.woff2', '.min.js', '.min.css', '.map', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml')
+MAX_FILE_BYTES = 512 * 1024
+
 def shannon_entropy(data: str) -> float:
     """Calculates the Shannon entropy of a string."""
     if not data:
@@ -14,40 +18,37 @@ def shannon_entropy(data: str) -> float:
 
 def secrets_scan(repo_path: str):
     """
-    Scans files for high-entropy strings (e.g., base64 or hex encoded tokens) 
+    Scans files for high-entropy strings (e.g., base64 or hex encoded tokens)
     that might be un-patterned secrets.
     """
     findings = []
-    # Regex to find words that look like base64 or hex strings (length > 20)
-    # We look for long contiguous alphanumeric blocks that could be keys.
     token_pattern = re.compile(r'\b[a-zA-Z0-9_\-\+]{20,128}\b')
 
     for root, dirs, files in os.walk(repo_path):
-        if '.git' in dirs:
-            dirs.remove('.git')
-        
-        for file in files:
-            filepath = os.path.join(root, file)
-            # Skip common non-code / binary file extensions to avoid false positives
-            if file.endswith(('.png', '.jpg', '.jpeg', '.gif', '.pdf', '.zip', '.tar', '.gz', '.min.js', '.min.css', 'package-lock.json')):
-                continue
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
 
+        for file in files:
+            if file.endswith(SKIP_EXTS):
+                continue
+            filepath = os.path.join(root, file)
             try:
+                if os.path.getsize(filepath) > MAX_FILE_BYTES:
+                    continue
+                rel_path = os.path.relpath(filepath, repo_path).replace('\\', '/')
                 with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-                    lines = f.readlines()
-                    for i, line in enumerate(lines):
-                        matches = token_pattern.findall(line)
-                        for match in matches:
+                    for i, line in enumerate(f):
+                        for match in token_pattern.findall(line):
                             entropy = shannon_entropy(match)
-                            # Strings > 20 chars with entropy > 4.5 are often randomly generated keys
                             if entropy > 4.5:
                                 findings.append({
-                                    'file': os.path.relpath(filepath, repo_path).replace('\\', '/'),
+                                    'file': rel_path,
                                     'line': i + 1,
                                     'match': f"{match[:10]}... (Entropy: {entropy:.2f})",
                                     'type': 'High Entropy String (Potential Secret)',
                                     'severity': 'HIGH'
                                 })
+                                if len(findings) >= 150:
+                                    return findings
             except Exception:
                 pass
     return findings

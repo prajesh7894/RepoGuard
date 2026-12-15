@@ -1,118 +1,161 @@
 import os
 import json
 import requests
+from concurrent.futures import ThreadPoolExecutor
 
-def get_osv_vulnerabilities(package_name, version, ecosystem="npm"):
-    url = "https://api.osv.dev/v1/query"
-    payload = {
-        "package": {
-            "name": package_name,
-            "ecosystem": ecosystem
-        },
-        "version": version
-    }
+SKIP_DIRS = {'.git', 'node_modules', 'dist', 'build', 'venv', '.venv', '__pycache__', '.next', 'vendor'}
+
+def _fetch_vuln_detail(vuln_id: str):
     try:
-        response = requests.post(url, json=payload, timeout=5)
-        if response.status_code == 200:
-            data = response.json()
-            return data.get("vulns", [])
+        resp = requests.get(f"https://api.osv.dev/v1/vulns/{vuln_id}", timeout=4)
+        if resp.status_code == 200:
+            return resp.json()
+    except Exception:
+        pass
+    return None
+
+def query_osv_batch(packages: list):
+    """
+    Query OSV.dev in a single batch HTTP call instead of N sequential requests.
+    packages: list of dicts {"name": str, "version": str, "ecosystem": str}
+    Returns list of vuln lists aligned with `packages`.
+    """
+    if not packages:
+        return []
+    queries = [
+        {"package": {"name": p["name"], "ecosystem": p["ecosystem"]}, "version": p["version"]}
+        for p in packages
+    ]
+    try:
+        resp = requests.post("https://api.osv.dev/v1/querybatch", json={"queries": queries}, timeout=8)
+        if resp.status_code != 200:
+            return [[] for _ in packages]
+        results = resp.json().get("results", [])
+
+        # Collect unique vuln IDs to fetch summary/aliases concurrently (cap to 25)
+        unique_ids = []
+        seen = set()
+        for r in results:
+            for v in r.get("vulns", []):
+                vid = v.get("id")
+                if vid and vid not in seen:
+                    seen.add(vid)
+                    unique_ids.append(vid)
+                if len(unique_ids) >= 25:
+                    break
+
+        details_map = {}
+        if unique_ids:
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                for vid, detail in zip(unique_ids, pool.map(_fetch_vuln_detail, unique_ids)):
+                    if detail:
+                        details_map[vid] = detail
+
+        hydrated = []
+        for r in results:
+            vulns = []
+            for v in r.get("vulns", []):
+                vid = v.get("id")
+                vulns.append(details_map.get(vid, v))
+            hydrated.append(vulns)
+        return hydrated
     except Exception as e:
-        print(f"OSV API Error for {package_name}: {e}")
-    return []
+        print(f"OSV batch query error: {e}")
+        return [[] for _ in packages]
 
 def sca_scan(repo_path: str):
     findings = []
-    
+    pending_packages = []
+
     for root, dirs, files in os.walk(repo_path):
-        if '.git' in dirs:
-            dirs.remove('.git')
-        
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+
         if 'package.json' in files:
             filepath = os.path.join(root, 'package.json')
             rel_path = os.path.relpath(filepath, repo_path).replace('\\', '/')
-            
             try:
-                with open(filepath, 'r', encoding='utf-8') as f:
+                with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
                     content = f.read()
-                    data = json.loads(content)
-                    
-                    # Combine dependencies and devDependencies
-                    deps = data.get("dependencies", {})
-                    dev_deps = data.get("devDependencies", {})
-                    all_deps = {**deps, **dev_deps}
-                    
-                    for pkg, ver in all_deps.items():
-                        # Clean version string (e.g. ^1.2.3 -> 1.2.3)
-                        # More complex semver parsing could be used, but this is a simple approximation
-                        clean_ver = ver.replace('^', '').replace('~', '').replace('>', '').replace('=', '').strip()
-                        
-                        vulns = get_osv_vulnerabilities(pkg, clean_ver, "npm")
-                        
-                        for vuln in vulns:
-                            cve_id = vuln.get("id", "Unknown CVE")
-                            aliases = vuln.get("aliases", [])
-                            if aliases:
-                                cve_id += f" ({aliases[0]})"
-                                
-                            summary = vuln.get("summary", "Vulnerable Dependency")
-                            
-                            # Find approximate line number
-                            line_num = 1
-                            for i, line in enumerate(content.split('\n')):
-                                if f'"{pkg}"' in line:
-                                    line_num = i + 1
-                                    break
-                                    
-                            findings.append({
-                                'file': rel_path,
-                                'line': line_num,
-                                'match': f'"{pkg}": "{ver}"',
-                                'type': f'SCA Vulnerability: {cve_id} - {summary}',
-                                'severity': 'HIGH' # OSV doesn't always provide simple severity, default to HIGH
-                            })
+                data = json.loads(content)
+                all_deps = {**data.get("dependencies", {}), **data.get("devDependencies", {})}
+                content_lines = content.split('\n')
+
+                for pkg, ver in all_deps.items():
+                    if not isinstance(ver, str):
+                        continue
+                    clean_ver = ver.replace('^', '').replace('~', '').replace('>', '').replace('<', '').replace('=', '').strip()
+                    if not clean_ver or clean_ver == '*' or clean_ver.startswith(('git', 'http', 'file:', 'workspace:')):
+                        continue
+
+                    line_num = 1
+                    for i, line in enumerate(content_lines):
+                        if f'"{pkg}"' in line:
+                            line_num = i + 1
+                            break
+
+                    pending_packages.append({
+                        "name": pkg,
+                        "version": clean_ver,
+                        "raw_ver": ver,
+                        "ecosystem": "npm",
+                        "file": rel_path,
+                        "line": line_num,
+                        "match": f'"{pkg}": "{ver}"'
+                    })
             except Exception as e:
                 print(f"Error parsing {filepath}: {e}")
-                
+
         if 'requirements.txt' in files:
             filepath = os.path.join(root, 'requirements.txt')
             rel_path = os.path.relpath(filepath, repo_path).replace('\\', '/')
-            
             try:
-                with open(filepath, 'r', encoding='utf-8') as f:
+                with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
                     lines = f.readlines()
-                    for i, line in enumerate(lines):
-                        line = line.strip()
-                        if not line or line.startswith('#'):
-                            continue
-                        
-                        # Very simple parsing: requests==2.25.1 or requests>=2.25.1
-                        if '==' in line:
-                            pkg, ver = line.split('==', 1)
-                        elif '>=' in line:
-                            pkg, ver = line.split('>=', 1)
-                        else:
-                            continue
-                            
-                        pkg = pkg.strip()
-                        ver = ver.strip().split(',')[0] # handle requests>=2.25.1,<3.0.0
-                        
-                        vulns = get_osv_vulnerabilities(pkg, ver, "PyPI")
-                        
-                        for vuln in vulns:
-                            cve_id = vuln.get("id", "Unknown CVE")
-                            aliases = vuln.get("aliases", [])
-                            if aliases:
-                                cve_id += f" ({aliases[0]})"
-                                
-                            summary = vuln.get("summary", "Vulnerable Dependency")
-                            findings.append({
-                                'file': rel_path,
-                                'line': i + 1,
-                                'match': line[:50],
-                                'type': f'SCA Vulnerability: {cve_id} - {summary}',
-                                'severity': 'HIGH'
-                            })
+                for i, line in enumerate(lines):
+                    line = line.strip()
+                    if not line or line.startswith('#'):
+                        continue
+                    if '==' in line:
+                        pkg, ver = line.split('==', 1)
+                    elif '>=' in line:
+                        pkg, ver = line.split('>=', 1)
+                    else:
+                        continue
+                    pkg = pkg.strip()
+                    ver = ver.strip().split(',')[0].split(';')[0].strip()
+                    if not pkg or not ver:
+                        continue
+
+                    pending_packages.append({
+                        "name": pkg,
+                        "version": ver,
+                        "raw_ver": ver,
+                        "ecosystem": "PyPI",
+                        "file": rel_path,
+                        "line": i + 1,
+                        "match": line[:80]
+                    })
             except Exception as e:
                 print(f"Error parsing {filepath}: {e}")
+
+    # Batch query OSV in chunks of 100
+    for idx in range(0, len(pending_packages), 100):
+        chunk = pending_packages[idx:idx + 100]
+        vulns_per_pkg = query_osv_batch(chunk)
+        for pkg_info, vulns in zip(chunk, vulns_per_pkg):
+            for vuln in vulns[:5]:  # cap per package to prevent noisy flood
+                cve_id = vuln.get("id", "Unknown CVE")
+                aliases = vuln.get("aliases", [])
+                if aliases:
+                    cve_id += f" ({aliases[0]})"
+                summary = vuln.get("summary") or vuln.get("details", "Vulnerable Dependency")[:120]
+
+                findings.append({
+                    'file': pkg_info['file'],
+                    'line': pkg_info['line'],
+                    'match': pkg_info['match'],
+                    'type': f'SCA Vulnerability: {cve_id} - {summary}',
+                    'severity': 'HIGH'
+                })
 
     return findings

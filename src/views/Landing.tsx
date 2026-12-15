@@ -216,9 +216,12 @@ export default function Landing({ setView }: LandingProps) {
                 </div>
                 <h3 className="text-xl font-bold mb-2">AI Security Audit</h3>
                 <p className="text-on-surface-variant text-sm flex-grow">Our LLM-powered engine analyzes code logic to identify complex business logic flaws that static analysis misses.</p>
-                <div className="mt-4 flex items-center gap-2 text-sm text-secondary font-medium cursor-pointer">
+                <button
+                  onClick={() => setView('ai_security_review')}
+                  className="mt-4 flex items-center gap-2 text-sm text-secondary font-medium cursor-pointer hover:underline w-fit"
+                >
                   Explore AI Engine <ArrowRight size={16} />
-                </div>
+                </button>
               </div>
 
               <div className="glass-card rounded-2xl p-8 flex flex-col group min-h-[320px] animate-fade-in-up delay-300">
@@ -285,8 +288,11 @@ export default function Landing({ setView }: LandingProps) {
                 >
                   Start Scanning Now
                 </button>
-                <button className="bg-surface text-on-surface border border-outline-variant/30 px-8 py-3 rounded-full font-body-lg text-body-lg hover:bg-surface-variant transition-all cursor-pointer">
-                  Talk to Sales
+                <button
+                  onClick={() => setView('docs')}
+                  className="bg-surface text-on-surface border border-outline-variant/30 px-8 py-3 rounded-full font-body-lg text-body-lg hover:bg-surface-variant transition-all cursor-pointer"
+                >
+                  Read Documentation
                 </button>
               </div>
             </div>
@@ -341,8 +347,8 @@ export default function Landing({ setView }: LandingProps) {
           <div className="pt-8 border-t border-outline-variant/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-on-surface-variant">
             <p>© 2026 RepoGuard Inc. All rights reserved.</p>
             <div className="flex gap-4">
-              <a href="#" className="hover:text-on-surface transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-on-surface transition-colors">Terms of Service</a>
+              <button onClick={() => setView('docs')} className="hover:text-on-surface transition-colors cursor-pointer">Documentation</button>
+              <button onClick={() => setView('help')} className="hover:text-on-surface transition-colors cursor-pointer">Support</button>
             </div>
           </div>
         </div>

@@ -60,8 +60,15 @@ export default function AiSecurityReview() {
       
       const data = await res.json();
       setResults(data);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      window.dispatchEvent(new CustomEvent('add_toast', {
+        detail: {
+          title: 'AI Analysis Unavailable',
+          message: 'Could not reach the AI review endpoint right now. Please try again.',
+          type: 'error'
+        }
+      }));
       setResults({ vulns: [] });
     } finally {
       setIsAnalyzing(false);

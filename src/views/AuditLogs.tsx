@@ -1,24 +1,23 @@
 import { useState } from 'react';
-import { 
-  ClipboardList, 
-  Search, 
-  Filter, 
-  Download, 
-  User, 
-  Settings, 
-  Key, 
-  ShieldCheck, 
-  GitMerge, 
+import {
+  ClipboardList,
+  Search,
+  Filter,
+  Download,
+  User,
+  Settings,
+  Key,
+  ShieldCheck,
+  GitMerge,
   Activity,
-  AlertCircle
+  AlertCircle,
+  ChevronDown
 } from 'lucide-react';
-import { motion } from 'motion/react';
 
-// Mock data for Audit Logs
 const mockLogs = [
   {
     id: 'log-1',
-    timestamp: '2026-09-05T14:32:45Z',
+    timestamp: '2026-12-14T14:32:45Z',
     actor: 'admin@repoguard.dev',
     event: 'secrets.auto_rotate',
     resource: 'AWS_ACCESS_KEY_ID',
@@ -27,17 +26,17 @@ const mockLogs = [
   },
   {
     id: 'log-2',
-    timestamp: '2026-09-05T12:15:10Z',
+    timestamp: '2026-12-14T12:15:10Z',
     actor: 'system',
     event: 'scan.completed',
-    resource: 'frontend-monorepo',
+    resource: 'OWASP/NodeGoat',
     ipAddress: 'internal',
     status: 'success'
   },
   {
     id: 'log-3',
-    timestamp: '2026-09-05T09:45:22Z',
-    actor: 'j.doe@company.com',
+    timestamp: '2026-12-13T09:45:22Z',
+    actor: 'prajesh@repoguard.dev',
     event: 'settings.updated',
     resource: 'compliance.soc2',
     ipAddress: '10.0.0.42',
@@ -45,8 +44,8 @@ const mockLogs = [
   },
   {
     id: 'log-4',
-    timestamp: '2026-09-04T18:20:05Z',
-    actor: 'admin@repoguard.dev',
+    timestamp: '2026-12-12T18:20:05Z',
+    actor: 'tirth@repoguard.dev',
     event: 'pr.merged',
     resource: 'PR #42 - Bump lodash',
     ipAddress: '192.168.1.105',
@@ -54,7 +53,7 @@ const mockLogs = [
   },
   {
     id: 'log-5',
-    timestamp: '2026-09-04T15:10:33Z',
+    timestamp: '2026-12-11T15:10:33Z',
     actor: 'unknown',
     event: 'auth.login.failed',
     resource: 'admin@repoguard.dev',
@@ -65,7 +64,8 @@ const mockLogs = [
 
 export default function AuditLogs() {
   const [searchTerm, setSearchTerm] = useState('');
-  
+  const [statusFilter, setStatusFilter] = useState<'all' | 'success' | 'failure'>('all');
+
   const getEventIcon = (event: string) => {
     if (event.includes('secrets')) return <Key size={16} className="text-primary" />;
     if (event.includes('scan')) return <Activity size={16} className="text-secondary" />;
@@ -75,15 +75,31 @@ export default function AuditLogs() {
     return <ShieldCheck size={16} className="text-primary" />;
   };
 
-  const filteredLogs = mockLogs.filter(log => 
-    log.event.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.actor.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    log.resource.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredLogs = mockLogs.filter(log => {
+    const q = searchTerm.toLowerCase();
+    const matchesSearch =
+      log.event.toLowerCase().includes(q) ||
+      log.actor.toLowerCase().includes(q) ||
+      log.resource.toLowerCase().includes(q);
+    const matchesStatus = statusFilter === 'all' || log.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleExportCsv = () => {
+    const header = ['Timestamp', 'Event', 'Actor', 'Resource', 'IP Address', 'Status'];
+    const rows = filteredLogs.map(l => [l.timestamp, l.event, l.actor, `"${l.resource}"`, l.ipAddress, l.status]);
+    const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'repoguard_audit_logs.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="py-6 px-4 md:px-8 max-w-7xl mx-auto space-y-6 flex-1 flex flex-col h-full w-full">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-on-surface flex items-center gap-2">
@@ -94,21 +110,32 @@ export default function AuditLogs() {
             Immutable ledger of all user actions and system events. Required for SOC2 compliance.
           </p>
         </div>
-        
+
         <div className="flex items-center gap-3">
-          <button className="flex items-center gap-2 px-4 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-sm font-medium hover:bg-surface-variant transition-colors">
-            <Filter size={16} />
-            Filter
-          </button>
-          <button className="flex items-center gap-2 px-4 py-2 bg-primary-container text-white rounded-lg border border-primary text-sm font-bold shadow-[0_0_15px_rgba(37,99,235,0.3)] hover:shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-all">
+          <div className="relative flex items-center">
+            <Filter size={15} className="absolute left-3 text-on-surface-variant pointer-events-none" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as any)}
+              className="appearance-none pl-9 pr-8 py-2 bg-surface-container rounded-lg border border-outline-variant/30 text-on-surface text-sm font-medium hover:bg-surface-variant transition-colors cursor-pointer outline-none"
+            >
+              <option value="all">Filter: All</option>
+              <option value="success">Filter: Success</option>
+              <option value="failure">Filter: Failed</option>
+            </select>
+            <ChevronDown size={14} className="absolute right-3 text-on-surface-variant pointer-events-none" />
+          </div>
+          <button
+            onClick={handleExportCsv}
+            className="flex items-center gap-2 px-4 py-2 bg-primary-container text-white rounded-lg border border-primary text-sm font-bold shadow-[0_0_15px_rgba(37,99,235,0.3)] hover:shadow-[0_0_20px_rgba(37,99,235,0.5)] transition-all cursor-pointer"
+          >
             <Download size={16} />
             Export CSV
           </button>
         </div>
       </div>
 
-      {/* Controls */}
-      <div className="glass-panel p-4 rounded-xl border border-outline-variant/30 flex items-center justify-between gap-4">
+      <div className="glass-panel p-4 rounded-xl border border-outline-variant/30 flex flex-wrap items-center justify-between gap-4">
         <div className="relative w-full max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" size={18} />
           <input
@@ -120,11 +147,10 @@ export default function AuditLogs() {
           />
         </div>
         <div className="text-sm font-code-sm text-on-surface-variant bg-surface-variant px-3 py-1.5 rounded-lg border border-outline-variant/30">
-          Total Entries: {mockLogs.length}
+          Showing: {filteredLogs.length} / {mockLogs.length}
         </div>
       </div>
 
-      {/* Table */}
       <div className="glass-panel rounded-xl border border-outline-variant/30 overflow-hidden flex-1 flex flex-col">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -139,14 +165,8 @@ export default function AuditLogs() {
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/10">
-              {filteredLogs.map((log, index) => (
-                <motion.tr 
-                  key={log.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="hover:bg-surface-variant/30 transition-colors group"
-                >
+              {filteredLogs.map((log) => (
+                <tr key={log.id} className="hover:bg-surface-variant/30 transition-colors group">
                   <td className="px-6 py-4">
                     <span className="font-code-sm text-sm text-on-surface-variant group-hover:text-on-surface transition-colors">
                       {new Date(log.timestamp).toLocaleString()}
@@ -188,7 +208,7 @@ export default function AuditLogs() {
                       </span>
                     )}
                   </td>
-                </motion.tr>
+                </tr>
               ))}
               {filteredLogs.length === 0 && (
                 <tr>

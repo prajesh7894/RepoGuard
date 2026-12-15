@@ -1,6 +1,10 @@
 import os
 import re
 
+SKIP_DIRS = {'.git', 'node_modules', 'dist', 'build', 'venv', '.venv', '__pycache__', '.next', 'coverage', 'vendor'}
+SKIP_EXTS = ('.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.svg', '.pdf', '.zip', '.tar', '.gz', '.woff', '.woff2', '.ttf', '.eot', '.min.js', '.min.css', '.map', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml')
+MAX_FILE_BYTES = 512 * 1024
+
 SECRET_PATTERNS = [
     r'AKIA[0-9A-Z]{16}', # AWS Access Key
     r'(?i)github_pat_[a-zA-Z0-9]{22}_[a-zA-Z0-9]{59}', # GitHub PAT
@@ -11,14 +15,11 @@ SECRET_PATTERNS = [
     r'AIza[0-9A-Za-z-_]{35}', # Google API Key
     r'SK[0-9a-fA-F]{32}', # Twilio API Key
     r'-----BEGIN (RSA|OPENSSH|DSA|EC|PGP) PRIVATE KEY-----', # Private Keys
-    # More Database Connection Strings
     r'(?i)mongodb(?:\+srv)?:\/\/[^\s]+', # MongoDB URIs
     r'(?i)postgres(ql)?:\/\/[^\s]+', # PostgreSQL URIs
     r'(?i)mysql:\/\/[^\s]+', # MySQL URIs
     r'(?i)rediss?:\/\/[^\s]+', # Redis URIs
     r'(?i)amqps?:\/\/[^\s]+', # RabbitMQ/AMQP URIs
-    
-    # Generic Secrets
     r'(?i)api_?key\s*[:=]\s*[\'"][a-zA-Z0-9_\-]{16,}[\'"]', # Generic API key assignment
     r'(?i)secret_?key\s*[:=]\s*[\'"][a-zA-Z0-9_\-]{16,}[\'"]', # Generic Secret key assignment
     r'(?i)client_?secret\s*[:=]\s*[\'"][a-zA-Z0-9_\-]{16,}[\'"]', # OAuth client secret
@@ -48,63 +49,81 @@ JS_PATTERNS = [
     (r'res\.send\s*\(\s*req\.query\.', 'Reflected XSS (Express)', 'HIGH'),
 ]
 
+COMPILED_SECRETS = [re.compile(p) for p in SECRET_PATTERNS]
+COMPILED_PYTHON = [(re.compile(p), d, s) for p, d, s in PYTHON_PATTERNS]
+COMPILED_JS = [(re.compile(p), d, s) for p, d, s in JS_PATTERNS]
+
 def regex_scan(repo_path: str, custom_rules: list = None):
     if custom_rules is None:
         custom_rules = []
-        
+
+    compiled_custom = []
+    for rule in custom_rules:
+        try:
+            compiled_custom.append((re.compile(rule['pattern']), rule['name'], rule['severity']))
+        except re.error:
+            pass
+
     findings = []
     for root, dirs, files in os.walk(repo_path):
-        if '.git' in dirs:
-            dirs.remove('.git')
-        
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+
         for file in files:
+            if file.endswith(SKIP_EXTS):
+                continue
             filepath = os.path.join(root, file)
             try:
+                if os.path.getsize(filepath) > MAX_FILE_BYTES:
+                    continue
+                rel_path = os.path.relpath(filepath, repo_path).replace('\\', '/')
+                is_py = file.endswith('.py')
+                is_js = file.endswith(('.js', '.ts', '.jsx', '.tsx'))
+
                 with open(filepath, 'r', encoding='utf-8', errors='ignore') as f:
-                    lines = f.readlines()
-                    for i, line in enumerate(lines):
-                        for pattern in SECRET_PATTERNS:
-                            if re.search(pattern, line):
+                    for i, line in enumerate(f):
+                        for pattern in COMPILED_SECRETS:
+                            if pattern.search(line):
                                 findings.append({
-                                    'file': os.path.relpath(filepath, repo_path).replace('\\', '/'),
+                                    'file': rel_path,
                                     'line': i + 1,
                                     'match': line.strip()[:100],
                                     'type': 'Hardcoded Secret',
                                     'severity': 'CRITICAL'
                                 })
-                        
-                        # Custom Rules
-                        for rule in custom_rules:
-                            if re.search(rule['pattern'], line):
+
+                        for pattern, name, severity in compiled_custom:
+                            if pattern.search(line):
                                 findings.append({
-                                    'file': os.path.relpath(filepath, repo_path).replace('\\', '/'),
+                                    'file': rel_path,
                                     'line': i + 1,
                                     'match': line.strip()[:100],
-                                    'type': rule['name'],
-                                    'severity': rule['severity']
+                                    'type': name,
+                                    'severity': severity
                                 })
-                        
-                        if file.endswith('.py'):
-                            for pattern, desc, severity in PYTHON_PATTERNS:
-                                if re.search(pattern, line):
+
+                        if is_py:
+                            for pattern, desc, severity in COMPILED_PYTHON:
+                                if pattern.search(line):
                                     findings.append({
-                                        'file': os.path.relpath(filepath, repo_path).replace('\\', '/'),
+                                        'file': rel_path,
                                         'line': i + 1,
                                         'match': line.strip()[:100],
                                         'type': desc,
                                         'severity': severity
                                     })
-                        
-                        if file.endswith(('.js', '.ts', '.jsx', '.tsx')):
-                            for pattern, desc, severity in JS_PATTERNS:
-                                if re.search(pattern, line):
+
+                        if is_js:
+                            for pattern, desc, severity in COMPILED_JS:
+                                if pattern.search(line):
                                     findings.append({
-                                        'file': os.path.relpath(filepath, repo_path).replace('\\', '/'),
+                                        'file': rel_path,
                                         'line': i + 1,
                                         'match': line.strip()[:100],
                                         'type': desc,
                                         'severity': severity
                                     })
+                        if len(findings) >= 300:
+                            return findings
             except Exception:
                 pass
     return findings
