@@ -30,6 +30,10 @@
   --color-inverse-surface: #d8e3fb;
   --color-secondary-fixed-dim: #4cd7f6;
   --color-error: #ffb4ab;
+  --color-critical: #f87171;
+  --color-warning: #fbbf24;
+  --color-success: #4ade80;
+  --color-info: #38bdf8;
   --color-on-tertiary-fixed: #23005c;
   --color-secondary-container: #03b5d3;
   --color-tertiary-fixed: #e9ddff;

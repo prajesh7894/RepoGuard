@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, CheckCircle2, ShieldAlert, ArrowUpCircle, Info, Settings as SettingsIcon } from 'lucide-react';
+import { Bell, CheckCircle2, ShieldAlert, ArrowUpCircle, Info } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 interface Notification {
@@ -15,6 +15,7 @@ export default function Notifications() {
   const { token } = useAuth();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showAll, setShowAll] = useState(false);
 
   const fetchNotifications = async () => {
     if (!token) return;
@@ -87,7 +88,7 @@ export default function Notifications() {
              <div className="p-8 sm:p-12 text-center text-on-surface-variant text-sm">Loading notifications...</div>
           ) : notifications.length === 0 ? (
              <div className="p-8 sm:p-12 text-center text-on-surface-variant text-sm">No notifications to show.</div>
-          ) : notifications.map((note) => {
+          ) : (showAll ? notifications : notifications.slice(0, 6)).map((note) => {
             const Icon = getIcon(note.type);
             return (
             <div key={note.id} className={`p-4 sm:p-6 flex gap-3 sm:gap-4 transition-colors ${note.unread ? 'bg-surface-variant/10' : 'hover:bg-surface-container-lowest/30'}`}>
@@ -114,11 +115,17 @@ export default function Notifications() {
             );
           })}
         </div>
-        <div className="p-4 border-t border-outline-variant/30 bg-surface-container-lowest/50 text-center">
-          <button className="text-sm text-on-surface-variant hover:text-on-surface transition-colors">
-            View Older Notifications
-          </button>
-        </div>
+        {notifications.length > 6 && (
+          <div className="p-4 border-t border-outline-variant/30 bg-surface-container-lowest/50 text-center">
+            <button
+              type="button"
+              onClick={() => setShowAll(prev => !prev)}
+              className="text-xs sm:text-sm text-primary hover:underline transition-colors cursor-pointer font-medium"
+            >
+              {showAll ? 'Show Latest 6 Notifications' : `View All ${notifications.length} Notifications`}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

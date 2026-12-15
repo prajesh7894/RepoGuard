@@ -59,7 +59,7 @@ export default function ToastContainer() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-[120] flex flex-col gap-3 pointer-events-none max-w-[calc(100vw-40px)]">
+    <div className="fixed bottom-20 md:bottom-5 right-3 sm:right-5 z-[120] flex flex-col gap-3 pointer-events-none max-w-[calc(100vw-24px)] sm:max-w-[calc(100vw-40px)]">
       {toasts.map((toast) => (
         <div
           key={toast.id}
