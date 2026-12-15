@@ -43,7 +43,7 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
     } catch { return []; }
   });
   const [isLoading, setIsLoading] = useState(() => !localStorage.getItem('rg_cached_repos'));
-  const { token, user, refreshUser } = useAuth();
+  const { token, user, refreshUser, logout } = useAuth();
   const [syncing, setSyncing] = useState(false);
 
   // Filters & search
@@ -68,6 +68,10 @@ export default function Repositories({ setView }: { setView?: (view: View) => vo
       const res = await fetch('/api/repos', {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (res.status === 401) {
+        logout();
+        return;
+      }
       if (!res.ok) throw new Error("Failed to fetch repos");
       const data = await res.json();
       const safeData = Array.isArray(data) ? data : [];

@@ -47,7 +47,7 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [quickUrl, setQuickUrl] = useState('');
 
-  const { user, token } = useAuth();
+  const { user, token, logout } = useAuth();
   const userName = user?.name ? user.name.split(' ')[0] : (user?.email?.split('@')[0] || 'User');
 
   const fetchData = useCallback(async (isManualRefresh = false) => {
@@ -60,6 +60,10 @@ export default function Dashboard({ setView }: { setView?: (view: View) => void 
         fetch(`/api/reports/analytics?days=${days}`, { headers })
       ]);
 
+      if (reposRes.status === 401 || scansRes.status === 401) {
+        logout();
+        return;
+      }
       if (!reposRes.ok || !scansRes.ok || !analyticsRes.ok) throw new Error("Failed to fetch data");
 
       const [reposData, scansData, analyticsData] = await Promise.all([

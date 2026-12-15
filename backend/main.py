@@ -764,7 +764,16 @@ def create_repo(repo: schemas.RepoCreate, db: Session = Depends(get_db), user: m
     existing_repos = db.query(models.Repository).all()
     for existing in existing_repos:
         if _normalize_repo_url(existing.url) == norm_target:
-            return existing
+            return {
+                "id": existing.id,
+                "name": existing.name,
+                "url": existing.url,
+                "lang": existing.lang or "Unknown",
+                "status": existing.status,
+                "score": existing.score,
+                "scoreColor": existing.scoreColor,
+                "isScanning": existing.isScanning,
+            }
 
     name = (getattr(repo, "name", None) or "").strip() or (clean_url.rstrip("/").split("/")[-1].replace(".git", "") if "/" in clean_url else "New Repo")
     lang = (getattr(repo, "lang", None) or "").strip() or "Unknown"
@@ -780,8 +789,18 @@ def create_repo(repo: schemas.RepoCreate, db: Session = Depends(get_db), user: m
     db.add(new_repo)
     db.commit()
     db.refresh(new_repo)
+    repo_payload = {
+        "id": new_repo.id,
+        "name": new_repo.name,
+        "url": new_repo.url,
+        "lang": new_repo.lang,
+        "status": new_repo.status,
+        "score": new_repo.score,
+        "scoreColor": new_repo.scoreColor,
+        "isScanning": new_repo.isScanning,
+    }
     record_audit_log(db, user.email, "repo.connected", new_repo.name, "success", "web", user.id)
-    return new_repo
+    return repo_payload
 
 @app.delete("/api/repos/{id}")
 def delete_repo(id: int, db: Session = Depends(get_db), user: models.User = Depends(get_current_user)):
