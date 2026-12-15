@@ -48,7 +48,7 @@ const ModuleNode = ({ data }: any) => (
 const VulnNode = ({ data }: any) => {
   const isCritical = data.severity === 'critical';
   return (
-    <div className={`p-3 rounded-xl border-2 shadow-xl flex flex-col items-center gap-2 min-w-[150px] max-w-[180px] relative overflow-hidden transition-all ${
+    <div className={`p-3 rounded-xl border-2 shadow-xl flex flex-col items-center gap-2 min-w-[150px] max-w-[180px] relative overflow-hidden transition-all cursor-pointer hover:scale-105 ${
       isCritical
         ? 'bg-[#1f1013]/95 border-critical/50 shadow-[0_0_20px_rgba(239,68,68,0.25)]'
         : 'bg-[#1f1a10]/95 border-warning/50 shadow-[0_0_20px_rgba(245,158,11,0.25)]'
@@ -76,18 +76,18 @@ export default function DependencyGraph({ dependencies, onFixPR }: DependencyGra
   const [selectedNodeData, setSelectedNodeData] = useState<any | null>(null);
 
   const { initialNodes, initialEdges } = useMemo(() => {
+    const repos = [...new Set(dependencies.map(d => d.repo))];
+    const rootX = repos.length > 0 ? 120 + ((repos.length - 1) * 380) / 2 : 300;
     const rootId = 'root';
     const nds: any[] = [
       {
         id: rootId,
         type: 'root',
-        position: { x: 400, y: 50 },
+        position: { x: rootX, y: 40 },
         data: { label: 'Organization Codebases', subtitle: `${dependencies.length} Findings` }
       }
     ];
     const egs: any[] = [];
-
-    const repos = [...new Set(dependencies.map(d => d.repo))];
 
     repos.forEach((repo, i) => {
       const repoId = `repo-${repo}`;
@@ -182,8 +182,9 @@ export default function DependencyGraph({ dependencies, onFixPR }: DependencyGra
           onEdgesChange={onEdgesChange}
           onNodeClick={onNodeClick}
           nodeTypes={nodeTypes}
+          colorMode="dark"
           fitView
-          fitViewOptions={{ padding: 0.2 }}
+          fitViewOptions={{ padding: 0.25 }}
           minZoom={0.1}
           maxZoom={2}
           className="react-flow-dark-theme"
@@ -194,7 +195,7 @@ export default function DependencyGraph({ dependencies, onFixPR }: DependencyGra
             size={1.5}
             color="rgba(79, 70, 229, 0.3)"
           />
-          <Controls className="bg-surface-container-highest border border-outline-variant/30 rounded-lg shadow-lg fill-on-surface" />
+          <Controls />
         </ReactFlow>
       </div>
 

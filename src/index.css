@@ -329,3 +329,49 @@ button, a, [role="button"] {
     border-color: var(--color-primary-container);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary-container) 30%, transparent);
 }
+
+/* ReactFlow dark mode controls & attribution */
+.react-flow-dark-theme .react-flow__controls {
+  background: rgba(15, 25, 42, 0.92) !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+  backdrop-filter: blur(8px);
+}
+
+.react-flow-dark-theme .react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+  color: #e2e8f0 !important;
+  fill: #e2e8f0 !important;
+  width: 32px !important;
+  height: 32px !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.react-flow-dark-theme .react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow-dark-theme .react-flow__controls-button:hover {
+  background: rgba(37, 99, 235, 0.22) !important;
+  color: #4cd7f6 !important;
+  fill: #4cd7f6 !important;
+}
+
+.react-flow-dark-theme .react-flow__controls-button svg {
+  fill: currentColor !important;
+  max-width: 14px;
+  max-height: 14px;
+}
+
+.react-flow-dark-theme .react-flow__attribution {
+  background: rgba(8, 20, 37, 0.75) !important;
+  color: #94a3b8 !important;
+  border-top-left-radius: 8px;
+}
+
+.react-flow-dark-theme .react-flow__attribution a {
+  color: #94a3b8 !important;
+}
